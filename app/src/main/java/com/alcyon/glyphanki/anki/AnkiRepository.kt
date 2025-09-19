@@ -1,6 +1,7 @@
 @file:Suppress("DirectSystemCurrentTimeMillisUsage")
 package com.alcyon.glyphanki.anki
 
+import com.alcyon.glyphanki.anki.AnkiCard
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
@@ -16,17 +17,6 @@ import kotlin.math.max
 // Precompiled regex patterns for audio filename extraction
 private val SOUND_TAG_REGEX = Regex("\\[sound:([^\\]]+)\\]", RegexOption.IGNORE_CASE)
 private val AUDIO_SRC_REGEX = Regex("src=\\\"([^\\\"]+)\\\"", RegexOption.IGNORE_CASE)
-
-data class AnkiCard(
-    val id: Long,
-    val frontHtml: String,
-    val backHtml: String,
-    val noteId: Long,
-    val cardOrd: Int,
-    val gradeable: Boolean,
-    val frontAudioPath: String? = null,
-    val backAudioPath: String? = null
-)
 
 class AnkiRepository(private val context: Context) {
 
@@ -214,7 +204,15 @@ class AnkiRepository(private val context: Context) {
 
                 val syntheticId = (noteId shl 8) or (ord.toLong() and 0xFF)
                 Log.d("AnkiRepository", "emit: sid=$syntheticId note=$noteId ord=$ord")
-                results.add(AnkiCard(syntheticId, front, back, noteId, ord, gradeable = true, frontAudioPath = frontAudioPath, backAudioPath = backAudioPath))
+                results.add(AnkiCard(
+                    noteId = noteId,
+                    cardOrd = ord,
+                    gradeable = true,
+                    frontHtml = front,
+                    backHtml = back,
+                    frontAudioPath = frontAudioPath,
+                    backAudioPath = backAudioPath
+                ))
             }
             Log.d("AnkiRepository", "loadReviewCards: queued=$queued built=${'$'}{results.size}")
         }

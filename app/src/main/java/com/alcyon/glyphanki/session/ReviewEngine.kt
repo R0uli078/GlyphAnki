@@ -46,6 +46,7 @@ class ReviewEngine(private val context: Context) {
     private var endDisplayedAtMs: Long = 0L
     private var originalDimAmount: Float? = null
 
+
     private fun applyScreenPolicyActive() {
         try {
             val prefs = context.getSharedPreferences("display_prefs", Context.MODE_PRIVATE)
@@ -161,10 +162,10 @@ class ReviewEngine(private val context: Context) {
         
         Log.d(TAG, "Showing back for card ${card.noteId}:${card.cardOrd}")
         
-        val backText = HtmlParser.extractDefinitionSummary(card.backHtml)
+        val backText = card.getBackText(context)
         glyphController.displaySmart(backText)
         
-        card.backAudioPath?.let { audioPath ->
+        card.getBackAudio(context)?.let { audioPath ->
             val mp = MediaPreferences(context)
             Log.d(TAG, "Back audio request: enabled=${mp.isAudioEnabled()} tree=${mp.getMediaTreeUri()} path=$audioPath")
             audio.play(audioPath)
@@ -214,8 +215,8 @@ class ReviewEngine(private val context: Context) {
                 Log.d(TAG, "No more cards available (loader returned null) consecutiveEmpty=$consecutiveEmpty")
                 val now = System.currentTimeMillis()
                 val withinAgainWindow = now < recentAgainUntilMs
-                if (consecutiveEmpty >= 2 && !withinAgainWindow) {
-                    Log.d(TAG, "No cards twice and not within AGAIN window -> End")
+                if (!withinAgainWindow) {
+                    Log.d(TAG, "No cards and not within AGAIN window -> End")
                     withContext(Dispatchers.Main) { glyphController.displaySmart("End") }
                     endDisplayedAtMs = System.currentTimeMillis()
                     // Auto-stop after 10 seconds if still at End
@@ -228,9 +229,28 @@ class ReviewEngine(private val context: Context) {
                     }, 10_000L)
                     return
                 }
+                // If within Again window, allow one short refresh before End
                 withContext(Dispatchers.Main) { glyphController.displaySmart("Refreshing…") }
-                delay(if (withinAgainWindow) 1200 else 400)
-                loadNextCard()
+                delay(400)
+                val nextTry = withContext(Dispatchers.IO) { cardLoader?.invoke() }
+                if (nextTry != null) {
+                    consecutiveEmpty = 0
+                    withContext(Dispatchers.Main) {
+                        currentCard = nextTry
+                        showFront(nextTry)
+                    }
+                } else {
+                    Log.d(TAG, "No cards after refresh -> End")
+                    withContext(Dispatchers.Main) { glyphController.displaySmart("End") }
+                    endDisplayedAtMs = System.currentTimeMillis()
+                    mainHandler.postDelayed({
+                        val shownFor = System.currentTimeMillis() - endDisplayedAtMs
+                        if (endDisplayedAtMs != 0L && shownFor >= 10_000L) {
+                            Log.d(TAG, "Auto-stopping session after End shown for ${'$'}shownFor ms")
+                            requestStopService()
+                        }
+                    }, 10_000L)
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error loading next card", e)
@@ -240,13 +260,10 @@ class ReviewEngine(private val context: Context) {
     private fun showFront(card: AnkiCard) {
         phase = Phase.FRONT
         cardStartTime = System.currentTimeMillis()
-        
         Log.d(TAG, "Showing front for card ${card.noteId}:${card.cardOrd}")
-        
-        val frontText = HtmlParser.extractTextFromHtml(card.frontHtml)
+        val frontText = card.getFrontText(context)
         glyphController.displaySmart(frontText)
-        
-        card.frontAudioPath?.let { audioPath ->
+        card.getFrontAudio(context)?.let { audioPath ->
             val mp = MediaPreferences(context)
             Log.d(TAG, "Front audio request: enabled=${mp.isAudioEnabled()} tree=${mp.getMediaTreeUri()} path=$audioPath")
             audio.play(audioPath)

@@ -139,6 +139,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private lateinit var deckSpinner: Spinner
+    private val PREFS_DECK = "deck_prefs"
+    private val KEY_LAST_DECK_ID = "last_deck_id"
+
     override fun onStart() {
         super.onStart()
         LocalBroadcastManager.getInstance(this).registerReceiver(
@@ -165,7 +169,6 @@ class MainActivity : ComponentActivity() {
             setContentView(R.layout.activity_main)
             // Ask user to disable battery optimizations if needed
             runCatching { maybeRequestIgnoreBatteryOptimizations() }
-            // Removed in-screen accessibility suggestion; handled in Settings screen
         } catch (e: Exception) {
             Toast.makeText(this, "UI init error: ${e.message}", Toast.LENGTH_LONG).show()
             return
@@ -214,7 +217,8 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        val deckSpinner = findViewById<Spinner>(R.id.deckSpinner)
+        deckSpinner = findViewById(R.id.deckSpinner)
+
         debugText = findViewById(R.id.debugText)
         val titleView = findViewById<TextView>(R.id.title)
         val stopBtn = findViewById<Button>(R.id.stopGlyphButton)
@@ -295,7 +299,23 @@ class MainActivity : ComponentActivity() {
                 }
                 adapter.setDropDownViewResource(R.layout.spinner_dropdown_item_dark)
                 deckSpinner.adapter = adapter
-
+                // Restore last used deck selection
+                val prefs = getSharedPreferences(PREFS_DECK, MODE_PRIVATE)
+                val lastDeckId = prefs.getLong(KEY_LAST_DECK_ID, -1L)
+                if (lastDeckId != -1L) {
+                    val idx = decks.indexOfFirst { it.first == lastDeckId }
+                    if (idx >= 0) deckSpinner.setSelection(idx)
+                }
+                // Save selection on change
+                deckSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                        if (position in decks.indices) {
+                            val deckId = decks[position].first
+                            prefs.edit().putLong(KEY_LAST_DECK_ID, deckId).apply()
+                        }
+                    }
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
             } catch (e: Exception) {
                 debugText.append("Init decks exception: ${e.message}\n")
             }
@@ -527,7 +547,7 @@ class MainActivity : ComponentActivity() {
                 // Try to force AnkiDroid to refresh by making several quick queries
                 val repo = AnkiRepository(this@MainActivity)
                 val decks = repo.listDecks()
-                Toast.makeText(this@MainActivity, "Found ${decks.size} decks after refresh", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Found "+decks.size+" decks after refresh", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 Toast.makeText(this@MainActivity, "Refresh failed: ${e.message}", Toast.LENGTH_SHORT).show()
             }

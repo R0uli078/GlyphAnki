@@ -36,6 +36,7 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var audioToggle: Switch
     private lateinit var accessibilityStatus: TextView
     private lateinit var ankiApiStatus: TextView
+    private lateinit var inverseModeSwitch: Switch
 
     private lateinit var displayPrefs: SharedPreferences
 
@@ -170,9 +171,8 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
-        val prefs = FieldPreferences(this)
-        prefs.ensureDefaults()
-
+        val fieldPrefs = FieldPreferences(this)
+        fieldPrefs.ensureDefaults()
         displayPrefs = getSharedPreferences("display_prefs", MODE_PRIVATE)
 
         // Typeface handle for adapters
@@ -226,14 +226,14 @@ class SettingsActivity : ComponentActivity() {
         }
         listOf(addFront, addBack, addFrontAudio, addBackAudio).forEach { shrink(it) }
 
-        val fronts = prefs.getFrontFields()
-        val backs = prefs.getBackFields()
-        val frontAudios = prefs.getFrontAudioFields()
-        val backAudios = prefs.getBackAudioFields()
+        val fronts = fieldPrefs.getFrontFields()
+        val backs = fieldPrefs.getBackFields()
+        val frontAudios = fieldPrefs.getFrontAudioFields()
+        val backAudios = fieldPrefs.getBackAudioFields()
 
         fun save() {
-            prefs.setFrontFields(fronts); prefs.setBackFields(backs)
-            prefs.setFrontAudioFields(frontAudios); prefs.setBackAudioFields(backAudios)
+            fieldPrefs.setFrontFields(fronts); fieldPrefs.setBackFields(backs)
+            fieldPrefs.setFrontAudioFields(frontAudios); fieldPrefs.setBackAudioFields(backAudios)
         }
 
         frontAdapter = object : ArrayAdapter<String>(this, R.layout.item_field_row, R.id.fieldName, fronts) {
@@ -623,6 +623,12 @@ class SettingsActivity : ComponentActivity() {
             // Also ensure list heights inside audio section refresh
             frontAudioList.updateHeightToContent()
             backAudioList.updateHeightToContent()
+        }
+
+        inverseModeSwitch = findViewById(R.id.switch_reverse_mode)
+        inverseModeSwitch.isChecked = displayPrefs.getBoolean("reverse_mode", false)
+        inverseModeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            displayPrefs.edit().putBoolean("reverse_mode", isChecked).apply()
         }
 
         updateSafStatus()

@@ -22,6 +22,32 @@
             android:textSize="24sp"
             android:paddingBottom="12dp"/>
 
+        <!-- Card: Reverse Mode -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="REVERSE MODE"
+                android:textColor="@color/nothing_fg"
+                android:textSize="15sp"/>
+            <Switch
+                android:id="@+id/switch_reverse_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:checked="false"
+                android:layout_gravity="end" />
+        </LinearLayout>
+
         <!-- Card: Text settings (Front & Back in one block) -->
         <LinearLayout
             android:layout_width="match_parent"
