@@ -6,7 +6,6 @@ import com.alcyon.glyphanki.parser.HtmlParser
 data class AnkiCard(
     val noteId: Long,
     val cardOrd: Int,
-    val gradeable: Boolean = true,
     val frontHtml: String,
     val backHtml: String,
     val frontAudioPath: String?,

@@ -1,63 +1,77 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinAndroid)
 }
 
 android {
     namespace = "com.alcyon.glyphanki"
-    compileSdk = 36
-
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.alcyon.glyphanki"
         minSdk = 35
-        targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        targetSdk = 37
+        versionCode = 13
+        versionName = "1.9.1"
     }
-
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Installable for local validation. Only sign release with the owner's production key.
+        create("candidate") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "11"
+    buildFeatures.viewBinding = true
+    buildFeatures.buildConfig = true
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+// Nothing publishes the Matrix SDK as an AAR outside Maven. Pin and verify it locally.
+val glyphSdk = layout.buildDirectory.file("sdk/glyph-matrix-sdk-2.0.aar")
+val fetchGlyphSdk by tasks.registering {
+    val revision = "999b1143a6bff0dd79db11d21b92c15c56a346b1"
+    val hash = "be00ee9cd7115f6b11984c6e31fe98e298fb726940d1555063610685ef3bbf29"
+    val output = glyphSdk.get().asFile
+    inputs.property("sha256", hash)
+    outputs.file(output)
+    doLast {
+        val url = "https://raw.githubusercontent.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit/$revision/${output.name}"
+        val bytes = URI(url).toURL().openConnection().apply {
+            connectTimeout = 15000
+            readTimeout = 30000
+        }.getInputStream().use { it.readBytes() }
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        check(digest == hash) { "Unexpected Glyph Matrix SDK checksum" }
+        output.writeBytes(bytes)
     }
 }
 
 dependencies {
+    implementation(files(fetchGlyphSdk))
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
     implementation(libs.material)
-
-    // Lifecycle & Activity
-    implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.ktx)
-    implementation(libs.androidx.preference.ktx)
-
-    // HTML parsing
+    implementation(libs.androidx.documentfile)
     implementation(libs.jsoup)
-
-    // Local AAR for Glyph Matrix SDK
-    implementation(files("libs/glyph-matrix-sdk-1.0.aar"))
-
-    // AnkiDroid API (via JitPack)
-    implementation("com.github.ankidroid:Anki-Android:api-v1.1.0")
-
-    implementation("androidx.documentfile:documentfile:1.0.1")
-
+    // jsoup references its optional RE2/J adapter in optimized builds.
+    implementation(libs.re2j)
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.coroutines.test)
 }

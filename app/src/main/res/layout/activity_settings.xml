@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/nothing_bg">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,16 +10,29 @@
         android:paddingLeft="16dp"
         android:paddingRight="16dp"
         android:paddingBottom="16dp"
-        android:paddingTop="52dp">
+        android:paddingTop="18dp">
 
-        <TextView
-            android:id="@+id/settingsTitle"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Settings"
-            android:textColor="@color/nothing_fg"
-            android:textSize="24sp"
-            android:paddingBottom="12dp"/>
+            android:gravity="center_vertical"
+            android:paddingBottom="8dp">
+            <TextView
+                android:id="@+id/settingsTitle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/settings"
+                android:textColor="@color/nothing_fg"
+                android:textSize="24sp"/>
+            <TextView android:id="@+id/versionLabel" style="@style/HelpText"
+                android:layout_width="wrap_content" android:textSize="12sp"
+                android:textColor="@color/nothing_fg_dim" android:layout_marginEnd="6dp" />
+            <Button
+                android:id="@+id/backupButton"
+                style="@style/Capsule.Small"
+                android:text="@string/backup" />
+        </LinearLayout>
 
         <!-- Card: Reverse Mode -->
         <LinearLayout
@@ -36,14 +48,14 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="REVERSE MODE"
+                android:text="@string/reverse"
                 android:textColor="@color/nothing_fg"
                 android:textSize="15sp"/>
-            <Switch
+            <Switch style="@style/ClassicSwitch"
                 android:id="@+id/switch_reverse_mode"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=""
+                android:contentDescription="@string/reverse"
                 android:checked="false"
                 android:layout_gravity="end" />
         </LinearLayout>
@@ -59,7 +71,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="TEXT"
+                android:text="@string/text"
                 android:textColor="@color/nothing_fg"
                 android:textSize="15sp"/>
 
@@ -68,7 +80,7 @@
                 android:id="@+id/labelFront"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Front Text Fields"
+                android:text="@string/front_fields"
                 android:textColor="@color/nothing_fg_dim"
                 android:textSize="13sp"
                 android:layout_marginTop="6dp"/>
@@ -81,9 +93,9 @@
                 <EditText
                     android:id="@+id/frontInput"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content" android:minHeight="32dp"
                     android:layout_weight="1"
-                    android:hint="field name"
+                    android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
                     android:textColor="@color/nothing_fg"
                     android:textColorHint="@color/nothing_fg_dim"
                     android:textSize="13sp"
@@ -92,25 +104,16 @@
                     android:paddingRight="12dp"/>
                 <Button
                     android:id="@+id/addFront"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:minWidth="84dp"
-                    android:text="ADD"
-                    android:textAllCaps="true"
-                    android:textSize="13sp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/btn_capsule"
-                    android:textColor="@color/nothing_fg"/>
+                    style="@style/Capsule.Small"
+                    android:text="@string/add" />
             </LinearLayout>
 
-            <ListView
+            <LinearLayout android:orientation="vertical"
+                android:showDividers="middle"
+                android:divider="@drawable/field_divider"
                 android:id="@+id/frontList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:nestedScrollingEnabled="false"
-                android:divider="@color/nothing_border"
-                android:dividerHeight="1dp"
                 android:layout_marginTop="4dp"
                 android:paddingBottom="4dp"/>
 
@@ -119,7 +122,7 @@
                 android:id="@+id/labelBack"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Back Text Fields"
+                android:text="@string/back_fields"
                 android:textColor="@color/nothing_fg_dim"
                 android:textSize="13sp"
                 android:layout_marginTop="8dp"/>
@@ -132,9 +135,9 @@
                 <EditText
                     android:id="@+id/backInput"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content" android:minHeight="32dp"
                     android:layout_weight="1"
-                    android:hint="field name"
+                    android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
                     android:textColor="@color/nothing_fg"
                     android:textColorHint="@color/nothing_fg_dim"
                     android:textSize="13sp"
@@ -143,25 +146,16 @@
                     android:paddingRight="12dp"/>
                 <Button
                     android:id="@+id/addBack"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:minWidth="84dp"
-                    android:text="ADD"
-                    android:textAllCaps="true"
-                    android:textSize="13sp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/btn_capsule"
-                    android:textColor="@color/nothing_fg"/>
+                    style="@style/Capsule.Small"
+                    android:text="@string/add" />
             </LinearLayout>
 
-            <ListView
+            <LinearLayout android:orientation="vertical"
+                android:showDividers="middle"
+                android:divider="@drawable/field_divider"
                 android:id="@+id/backList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:nestedScrollingEnabled="false"
-                android:divider="@color/nothing_border"
-                android:dividerHeight="1dp"
                 android:layout_marginTop="4dp"/>
         </LinearLayout>
 
@@ -182,11 +176,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="AUDIO"
+                    android:text="@string/audio"
                     android:textColor="@color/nothing_fg"
                     android:textSize="15sp"/>
-                <Switch
+                <Switch style="@style/ClassicSwitch"
                     android:id="@+id/toggleAudio"
+                    android:contentDescription="@string/audio"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
             </LinearLayout>
@@ -203,7 +198,7 @@
                     android:id="@+id/labelFrontAudio"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Front Audio Fields"
+                    android:text="@string/front_audio"
                     android:textColor="@color/nothing_fg_dim"
                     android:textSize="13sp"/>
 
@@ -215,9 +210,9 @@
                     <EditText
                         android:id="@+id/frontAudioInput"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="wrap_content" android:minHeight="32dp"
                         android:layout_weight="1"
-                        android:hint="field name"
+                        android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
                         android:textColor="@color/nothing_fg"
                         android:textColorHint="@color/nothing_fg_dim"
                         android:textSize="13sp"
@@ -226,32 +221,23 @@
                         android:paddingRight="10dp"/>
                     <Button
                         android:id="@+id/addFrontAudio"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:minWidth="84dp"
-                        android:text="ADD"
-                        android:textAllCaps="true"
-                        android:textSize="12sp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/btn_capsule"
-                        android:textColor="@color/nothing_fg"/>
+                        style="@style/Capsule.Small"
+                        android:text="@string/add" />
                 </LinearLayout>
 
-                <ListView
+                <LinearLayout android:orientation="vertical"
+                    android:showDividers="middle"
+                    android:divider="@drawable/field_divider"
                     android:id="@+id/frontAudioList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:overScrollMode="never"
-                    android:nestedScrollingEnabled="false"
-                    android:divider="@color/nothing_border"
-                    android:dividerHeight="1dp"
                     android:layout_marginTop="4dp"/>
 
                 <TextView
                     android:id="@+id/labelBackAudio"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Back Audio Fields"
+                    android:text="@string/back_audio"
                     android:textColor="@color/nothing_fg_dim"
                     android:textSize="13sp"
                     android:layout_marginTop="8dp"/>
@@ -264,9 +250,9 @@
                     <EditText
                         android:id="@+id/backAudioInput"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="wrap_content" android:minHeight="32dp"
                         android:layout_weight="1"
-                        android:hint="field name"
+                        android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
                         android:textColor="@color/nothing_fg"
                         android:textColorHint="@color/nothing_fg_dim"
                         android:textSize="13sp"
@@ -275,54 +261,36 @@
                         android:paddingRight="10dp"/>
                     <Button
                         android:id="@+id/addBackAudio"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:minWidth="84dp"
-                        android:text="ADD"
-                        android:textAllCaps="true"
-                        android:textSize="12sp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/btn_capsule"
-                        android:textColor="@color/nothing_fg"/>
+                        style="@style/Capsule.Small"
+                        android:text="@string/add" />
                 </LinearLayout>
 
-                <ListView
+                <LinearLayout android:orientation="vertical"
+                    android:showDividers="middle"
+                    android:divider="@drawable/field_divider"
                     android:id="@+id/backAudioList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:overScrollMode="never"
-                    android:nestedScrollingEnabled="false"
-                    android:divider="@color/nothing_border"
-                    android:dividerHeight="1dp"
                     android:layout_marginTop="4dp"/>
 
                 <TextView
                     android:id="@+id/safStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="SAF: not configured"
                     android:textColor="@color/caption_gray"
                     android:textSize="12sp"
                     android:layout_marginTop="8dp"/>
 
                 <Button
                     android:id="@+id/btnPickMediaFolder"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:minWidth="180dp"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="16dp"
-                    android:text="Grant media folder"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
+                    style="@style/Capsule"
                     android:layout_marginTop="6dp"
-                    android:background="@drawable/btn_capsule"
-                    android:textColor="@color/nothing_fg"/>
+                    android:text="@string/folder" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Card: Controls (formerly Accessibility) -->
         <LinearLayout
+            android:id="@+id/shortcutPanel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
@@ -332,32 +300,38 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="CONTROLS"
+                android:text="@string/controls"
                 android:textColor="@color/nothing_fg"
                 android:textSize="15sp"/>
 
-            <TextView
-                android:id="@+id/accessibilityStatus"
+            <TextView style="@style/HelpText"
+                android:layout_marginTop="8dp" android:textSize="12sp"
+                android:text="@string/in_app_keys" />
+
+            <TextView android:id="@+id/toyHelp" style="@style/HelpText"
+                android:layout_marginTop="10dp" android:textSize="13sp"
+                android:text="@string/toy_help" android:visibility="gone" />
+
+            <Button android:id="@+id/manageToys" style="@style/Capsule"
+                android:layout_marginTop="10dp" android:minHeight="44dp"
+                android:layout_width="match_parent" android:visibility="gone"
+                android:text="@string/manage_toys" />
+
+            <Button android:id="@+id/testKeys" style="@style/Capsule"
+                android:layout_marginTop="10dp" android:minHeight="44dp"
+                android:layout_width="match_parent" android:text="@string/test_keys" />
+
+            <Switch
+                android:id="@+id/hideOverlays"
+                style="@style/ClassicSwitch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Volume Shortcut: not configured"
-                android:textColor="@color/caption_gray"
-                android:textSize="12sp"
-                android:layout_marginTop="8dp"/>
-
-            <Button
-                android:id="@+id/btnEnableAccessibility"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:minWidth="180dp"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:text="Enable Accessibility"
-                android:textAllCaps="false"
-                android:textSize="12sp"
+                android:minHeight="32dp"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/btn_capsule"
-                android:textColor="@color/nothing_fg"/>
+                android:switchPadding="12dp"
+                android:text="@string/hide_overlays"
+                android:textColor="@color/nothing_fg"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Card: AnkiDroid API permission -->
@@ -371,7 +345,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ANKIDROID"
+                android:text="@string/anki"
                 android:textColor="@color/nothing_fg"
                 android:textSize="15sp"/>
 
@@ -379,7 +353,6 @@
                 android:id="@+id/ankiApiStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="AnkiDroid API: not configured"
                 android:textColor="@color/caption_gray"
                 android:textSize="12sp"
                 android:layout_marginTop="8dp"/>
@@ -393,34 +366,17 @@
 
                 <Button
                     android:id="@+id/btnGrantAnkiApi"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:minWidth="180dp"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="16dp"
-                    android:includeFontPadding="false"
-                    android:text="Grant AnkiDroid API"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
-                    android:background="@drawable/btn_capsule_red"
-                    android:textColor="@color/nothing_fg"/>
+                    style="@style/Capsule"
+                    android:text="@string/connect" />
 
                 <Button
                     android:id="@+id/btnOpenAnki"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:minWidth="180dp"
-                    android:paddingLeft="16dp"
-                    android:paddingRight="16dp"
-                    android:includeFontPadding="false"
-                    android:text="Grant AnkiDroid DB"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
+                    style="@style/Capsule"
                     android:layout_marginTop="6dp"
-                    android:background="@drawable/btn_capsule_red"
-                    android:textColor="@color/nothing_fg"/>
+                    android:text="@string/permissions" />
             </LinearLayout>
         </LinearLayout>
 
+        <include android:id="@+id/display" layout="@layout/settings_display_card" />
     </LinearLayout>
 </ScrollView>

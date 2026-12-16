@@ -1,101 +1,43 @@
 package com.alcyon.glyphanki.prefs
 
 import android.content.Context
-import android.content.SharedPreferences
+import androidx.core.content.edit
 
 class FieldPreferences(context: Context) {
-    private val prefs: SharedPreferences = context.getSharedPreferences("field_prefs", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("field_prefs", Context.MODE_PRIVATE)
 
-    fun getFrontFields(): MutableList<String> {
-        val s = prefs.getString(KEY_FRONT_LIST, null)
-        if (!s.isNullOrEmpty()) return s.split(SEP).filter { it.isNotBlank() }.toMutableList()
-        val set = prefs.getStringSet(KEY_FRONT, null)
-        val list = when {
-            !set.isNullOrEmpty() -> set.toMutableList()
-            else -> DEFAULT_FRONT.toMutableList()
-        }
-        setFrontFields(list)
-        return list
+    // Old releases stored unordered sets. An explicitly empty ordered list means "use the template".
+    private fun read(key: String, defaults: List<String>): MutableList<String> {
+        val ordered = prefs.getString("${key}_list", null)
+        if (ordered != null) return ordered.split(SEP).filter { it.isNotBlank() }.toMutableList()
+        val legacy = prefs.getStringSet(key, null)
+        return if (legacy.isNullOrEmpty()) defaults.toMutableList() else legacy.toMutableList()
     }
 
-    fun getBackFields(): MutableList<String> {
-        val s = prefs.getString(KEY_BACK_LIST, null)
-        if (!s.isNullOrEmpty()) return s.split(SEP).filter { it.isNotBlank() }.toMutableList()
-        val set = prefs.getStringSet(KEY_BACK, null)
-        val list = when {
-            !set.isNullOrEmpty() -> set.toMutableList()
-            else -> DEFAULT_BACK.toMutableList()
-        }
-        setBackFields(list)
-        return list
+    private fun write(key: String, names: List<String>) = prefs.edit {
+        val cleaned = names.map { it.trim() }.filter { it.isNotBlank() }
+        putString("${key}_list", cleaned.joinToString(SEP))
+        if (key == FRONT || key == BACK) putStringSet(key, cleaned.toSet())
     }
 
-    fun setFrontFields(list: List<String>) {
-        val cleaned = list.map { it.trim() }.filter { it.isNotBlank() }
-        prefs.edit()
-            .putString(KEY_FRONT_LIST, cleaned.joinToString(SEP))
-            .putStringSet(KEY_FRONT, cleaned.toSet())
-            .apply()
-    }
+    fun getFrontFields() = read(FRONT, DEFAULT_FRONT)
+    fun getBackFields() = read(BACK, DEFAULT_BACK)
+    fun getFrontAudioFields() = read(FRONT_AUDIO, DEFAULT_FRONT_AUDIO)
+    fun getBackAudioFields() = read(BACK_AUDIO, DEFAULT_BACK_AUDIO)
 
-    fun setBackFields(list: List<String>) {
-        val cleaned = list.map { it.trim() }.filter { it.isNotBlank() }
-        prefs.edit()
-            .putString(KEY_BACK_LIST, cleaned.joinToString(SEP))
-            .putStringSet(KEY_BACK, cleaned.toSet())
-            .apply()
-    }
-
-    // Audio field lists
-    fun getFrontAudioFields(): MutableList<String> {
-        val s = prefs.getString(KEY_FRONT_AUDIO_LIST, null)
-        if (!s.isNullOrEmpty()) return s.split(SEP).filter { it.isNotBlank() }.toMutableList()
-        val list = DEFAULT_FRONT_AUDIO.toMutableList()
-        setFrontAudioFields(list)
-        return list
-    }
-
-    fun getBackAudioFields(): MutableList<String> {
-        val s = prefs.getString(KEY_BACK_AUDIO_LIST, null)
-        if (!s.isNullOrEmpty()) return s.split(SEP).filter { it.isNotBlank() }.toMutableList()
-        val list = DEFAULT_BACK_AUDIO.toMutableList()
-        setBackAudioFields(list)
-        return list
-    }
-
-    fun setFrontAudioFields(list: List<String>) {
-        val cleaned = list.map { it.trim() }.filter { it.isNotBlank() }
-        prefs.edit()
-            .putString(KEY_FRONT_AUDIO_LIST, cleaned.joinToString(SEP))
-            .apply()
-    }
-
-    fun setBackAudioFields(list: List<String>) {
-        val cleaned = list.map { it.trim() }.filter { it.isNotBlank() }
-        prefs.edit()
-            .putString(KEY_BACK_AUDIO_LIST, cleaned.joinToString(SEP))
-            .apply()
-    }
-
-    fun ensureDefaults() {
-        if (prefs.getString(KEY_FRONT_LIST, null).isNullOrEmpty()) setFrontFields(DEFAULT_FRONT)
-        if (prefs.getString(KEY_BACK_LIST, null).isNullOrEmpty()) setBackFields(DEFAULT_BACK)
-        if (prefs.getString(KEY_FRONT_AUDIO_LIST, null).isNullOrEmpty()) setFrontAudioFields(DEFAULT_FRONT_AUDIO)
-        if (prefs.getString(KEY_BACK_AUDIO_LIST, null).isNullOrEmpty()) setBackAudioFields(DEFAULT_BACK_AUDIO)
-    }
+    fun setFrontFields(names: List<String>) = write(FRONT, names)
+    fun setBackFields(names: List<String>) = write(BACK, names)
+    fun setFrontAudioFields(names: List<String>) = write(FRONT_AUDIO, names)
+    fun setBackAudioFields(names: List<String>) = write(BACK_AUDIO, names)
 
     companion object {
-        private const val KEY_FRONT = "front_fields"
-        private const val KEY_BACK = "back_fields"
-        private const val KEY_FRONT_LIST = "front_fields_list"
-        private const val KEY_BACK_LIST = "back_fields_list"
-        private const val KEY_FRONT_AUDIO_LIST = "front_audio_fields_list"
-        private const val KEY_BACK_AUDIO_LIST = "back_audio_fields_list"
+        private const val FRONT = "front_fields"
+        private const val BACK = "back_fields"
+        private const val FRONT_AUDIO = "front_audio_fields"
+        private const val BACK_AUDIO = "back_audio_fields"
         private const val SEP = "\u001F"
-        // Requested text defaults
         val DEFAULT_FRONT = listOf("Word", "Expression")
         val DEFAULT_BACK = listOf("Glossary", "PrimaryDefinition", "Meaning")
-        // Requested audio defaults
         val DEFAULT_FRONT_AUDIO = listOf("Audio", "WordAudio")
         val DEFAULT_BACK_AUDIO = listOf("Sentence-Audio", "SentenceAudio")
     }

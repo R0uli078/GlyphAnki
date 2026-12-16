@@ -13,3 +13,14 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+.kotlin/
+*.jks
+*.keystore
+/app/release/
+*.apk
+*.aab
+*.apks
+*.idsig
+keystore.properties
+.env

@@ -16,9 +16,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://jitpack.io") }
-        // Local AAR for Glyph Matrix
-        flatDir { dirs("app/libs") }
     }
 }
 

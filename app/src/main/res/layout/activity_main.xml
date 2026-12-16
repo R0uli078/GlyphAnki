@@ -1,112 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="20dp"
-    android:background="#000000"
-    android:focusable="true"
-    android:focusableInTouchMode="true"
-    android:descendantFocusability="beforeDescendants">
+<com.alcyon.glyphanki.ui.ReviewRoot xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/surface" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:paddingHorizontal="18dp" android:paddingVertical="16dp">
+            <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="@string/title" android:maxLines="1"
+                android:textSize="34sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="20sp" android:autoSizeMaxTextSize="34sp"
+                android:letterSpacing="0.05" android:textColor="@color/white"/>
+            <ImageButton android:id="@+id/settingsButton"
+                android:layout_width="48dp" android:layout_height="48dp"
+                android:background="@drawable/home_track" android:contentDescription="@string/settings"
+                android:padding="12dp" android:src="@drawable/ic_settings_gear" />
+            <Button android:id="@+id/stopButton" style="@style/Capsule.Small"
+                android:minHeight="48dp" android:textSize="15sp" android:textColor="#FF736A"
+                android:drawableStart="@drawable/ic_stop" android:drawablePadding="8dp"
+                android:text="@string/stop" android:visibility="gone"/>
+        </LinearLayout>
+        <ScrollView android:id="@+id/page"
+            android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="16dp"
+                android:focusable="true" android:focusableInTouchMode="true">
+                <TextView android:id="@+id/toyStatus" style="@style/HelpText"
+                    android:text="@string/toy_selected" android:visibility="gone" android:textSize="13sp"
+                    android:textColor="@color/success_green" android:layout_marginBottom="10dp"
+                    android:drawableStart="@drawable/ic_live" android:drawablePadding="7dp" />
+                <TextView android:id="@+id/counts" style="@style/HelpText"
+                    android:layout_marginBottom="12dp" android:visibility="gone" android:textColor="@color/white" android:textSize="15sp"/>
+                <TextView android:id="@+id/status" style="@style/HelpText"
+                    android:accessibilityLiveRegion="polite" android:layout_marginBottom="16dp"/>
+                <LinearLayout android:id="@+id/reviewPanel" android:orientation="vertical"
+                    android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="vertical" android:background="@drawable/home_panel" android:padding="20dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:gravity="center_vertical">
+                            <TextView android:id="@+id/deckGroup" style="@style/HomeLabel" android:layout_width="0dp" android:layout_weight="1"
+                                android:layout_marginEnd="8dp" android:maxLines="1" android:ellipsize="start"
+                                android:text="@string/deck"/>
+                            <TextView android:id="@+id/connected" style="@style/HelpText" android:layout_width="wrap_content"
+                                android:drawableStart="@drawable/ic_live" android:drawablePadding="7dp" android:textSize="13sp"
+                                android:textColor="@color/success_green" android:text="@string/anki_ready" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/deckStatus" style="@style/HelpText" android:text="@string/loading"
+                            android:layout_marginVertical="14dp" android:textSize="16sp" android:textColor="@color/white"/>
+                        <Button android:id="@+id/connectButton" style="@style/HomePrimary" android:text="@string/connect" />
+                        <Button android:id="@+id/restoreSettings" style="@style/Capsule"
+                            android:layout_width="match_parent" android:layout_marginTop="10dp"
+                            android:minHeight="48dp" android:textSize="15sp" android:visibility="gone"
+                            android:text="@string/restore_settings"/>
+                        <TextView android:id="@+id/pickDeck" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
+                            android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                            android:maxLines="2" android:ellipsize="end" android:textSize="23sp"
+                            android:textColor="@color/white" android:drawableEnd="@drawable/ic_chevron_down"
+                            android:drawablePadding="6dp" android:saveEnabled="false"/>
+                        <LinearLayout android:id="@+id/due" android:orientation="vertical"
+                            android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone">
+                            <View style="@style/HomeDivider" android:layout_marginTop="6dp"/>
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp" android:gravity="center_vertical">
+                                <com.alcyon.glyphanki.ui.DueDial android:id="@+id/dial"
+                                    android:layout_width="0dp" android:layout_weight="44" android:layout_height="148dp">
+                                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                                        android:layout_gravity="center" android:orientation="vertical" android:gravity="center">
+                                        <TextView android:id="@+id/totalCount" style="@style/HomeNumber"
+                                            android:layout_width="match_parent" android:layout_height="42dp"
+                                            android:paddingHorizontal="16dp" android:textSize="36sp" android:autoSizeMaxTextSize="36sp"
+                                            android:gravity="center" android:textColor="@color/white"/>
+                                        <TextView style="@style/HelpText" android:text="@string/total_due" android:textSize="13sp"
+                                            android:gravity="center" android:textColor="@color/nothing_fg_dim"/>
+                                    </LinearLayout>
+                                </com.alcyon.glyphanki.ui.DueDial>
+                                <LinearLayout android:layout_width="0dp" android:layout_weight="56"
+                                    android:layout_height="wrap_content" android:layout_marginStart="18dp" android:orientation="vertical">
+                                    <LinearLayout style="@style/HomeStat">
+                                        <TextView style="@style/HomeCaption" android:text="@string/deck_new"
+                                            android:drawableStart="@drawable/ic_live" android:drawableTint="@color/due_new"/>
+                                        <TextView android:id="@+id/newCount" style="@style/HomeNumber" android:textColor="@color/due_new"/>
+                                    </LinearLayout>
+                                    <View style="@style/HomeDivider"/>
+                                    <LinearLayout style="@style/HomeStat">
+                                        <TextView style="@style/HomeCaption" android:text="@string/deck_learning"
+                                            android:drawableStart="@drawable/ic_live" android:drawableTint="@color/due_learn"/>
+                                        <TextView android:id="@+id/learnCount" style="@style/HomeNumber" android:textColor="@color/due_learn"/>
+                                    </LinearLayout>
+                                    <View style="@style/HomeDivider"/>
+                                    <LinearLayout style="@style/HomeStat">
+                                        <TextView style="@style/HomeCaption" android:text="@string/deck_review"
+                                            android:drawableStart="@drawable/ic_live" android:drawableTint="@color/due_review"/>
+                                        <TextView android:id="@+id/reviewCount" style="@style/HomeNumber" android:textColor="@color/due_review"/>
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                    <RadioGroup android:id="@+id/mode" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp" android:orientation="horizontal" android:padding="4dp"
+                        android:background="@drawable/home_track" android:checkedButton="@id/matrix">
+                        <RadioButton android:id="@+id/matrix" style="@style/HomeChoice" android:text="@string/matrix"
+                            android:drawableStart="@drawable/ic_matrix_mode"/>
+                        <RadioButton android:id="@+id/phone" style="@style/HomeChoice" android:text="@string/phone"
+                            android:drawableStart="@drawable/ic_phone_mode"/>
+                    </RadioGroup>
+                    <LinearLayout android:id="@+id/blackOption" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:paddingHorizontal="6dp" android:paddingVertical="12dp"
+                        android:layout_marginTop="6dp" android:gravity="center_vertical"
+                        android:background="?android:attr/selectableItemBackground">
+                        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_moon"
+                            android:importantForAccessibility="no"/>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="12dp" android:orientation="vertical">
+                            <TextView style="@style/HelpText" android:text="@string/black_screen" android:textSize="17sp"
+                                android:textColor="@color/white"/>
+                            <TextView style="@style/HelpText" android:text="@string/wake_hint" android:textSize="13sp"
+                                android:layout_marginTop="4dp" android:textColor="@color/nothing_fg_dim"/>
+                        </LinearLayout>
+                        <Switch android:id="@+id/blackSwitch" style="@style/ClassicSwitch"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:contentDescription="@string/black_screen" android:saveEnabled="false"/>
+                    </LinearLayout>
+                    <Button android:id="@+id/startButton" style="@style/HomePrimary" android:text="@string/start"/>
+                </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingTop="44dp"
-        android:paddingBottom="12dp">
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="GlyphAnki"
-            android:textSize="28sp"
-            android:textColor="#FFFFFF"
-            android:fontFamily="sans-serif-thin"
-            android:letterSpacing="0.08"/>
-
-        <ImageButton
-            android:id="@+id/settingsButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_icon_button"
-            android:contentDescription="Settings"
-            android:padding="8dp"
-            android:tint="#FFFFFF"
-            android:src="@drawable/ic_settings_gear" />
+                <LinearLayout android:id="@+id/customPanel" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:baselineAligned="false"
+                    android:layout_marginTop="20dp" android:padding="18dp" android:gravity="center_vertical"
+                    android:background="@drawable/home_panel">
+                    <com.alcyon.glyphanki.ui.MatrixPreview android:id="@+id/homePreview"
+                        android:layout_width="0dp" android:layout_weight="2" android:layout_height="124dp"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="3" android:layout_height="wrap_content"
+                        android:orientation="vertical" android:layout_marginStart="18dp">
+                        <TextView style="@style/HomeLabel" android:text="@string/glyph_text"/>
+                        <EditText android:id="@+id/customTextInput" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:hint="@string/home_preview_hint" android:inputType="text"
+                            android:importantForAutofill="no" android:maxLength="500" android:minHeight="48dp"
+                            android:textColor="@color/white" android:imeOptions="actionDone" android:textSize="15sp"
+                            android:textColorHint="#AAAAAA" android:backgroundTint="#404040"/>
+                        <Button android:id="@+id/sendCustomTextButton" style="@style/Capsule" android:minWidth="0dp"
+                            android:minHeight="48dp" android:textSize="14sp" android:layout_width="match_parent"
+                            android:layout_marginTop="8dp" android:text="@string/test"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/sidePanel" android:layout_weight="1" android:orientation="vertical" android:padding="20dp"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/home_panel">
+                    <TextView android:id="@+id/side" style="@style/HomeLabel" android:gravity="center"/>
+                    <TextView android:id="@+id/card" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="210dp" android:gravity="center" android:textSize="30sp"/>
+                </LinearLayout>
+                <Button android:id="@+id/reveal" style="@style/HomePrimary" android:text="@string/reveal"/>
+                <LinearLayout android:id="@+id/gradeBar" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <Button android:id="@+id/again" style="@style/HomeButton" android:text="@string/again"
+                        android:layout_width="0dp" android:layout_weight="1" android:textSize="17sp" android:minHeight="56dp"
+                        android:drawableStart="@drawable/ic_minus" android:background="@drawable/grade_again"
+                        android:paddingHorizontal="16dp" android:textColor="#FF8075" android:layout_marginEnd="5dp"/>
+                    <Button android:id="@+id/good" style="@style/HomeButton" android:text="@string/good"
+                        android:layout_width="0dp" android:layout_weight="1" android:textSize="17sp" android:minHeight="56dp"
+                        android:drawableStart="@drawable/ic_plus" android:background="@drawable/grade_good"
+                        android:paddingHorizontal="16dp" android:textColor="@color/due_review" android:layout_marginStart="5dp"/>
+                </LinearLayout>
+                <TextView android:id="@+id/audioIssue" style="@style/HelpText"
+                    android:layout_marginTop="8dp" android:visibility="gone" android:textColor="@color/nothing_red"
+                    android:text="@string/audio_failed" android:accessibilityLiveRegion="polite"/>
+                <Button android:id="@+id/replay" style="@style/HomeButton" android:minHeight="48dp"
+                    android:drawableStart="@drawable/ic_audio" android:text="@string/replay" android:visibility="gone"/>
+                <Button android:id="@+id/blackNow" style="@style/HomeButton" android:minHeight="48dp"
+                    android:drawableStart="@drawable/ic_moon" android:text="@string/black_now"/>
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#222222"
-        android:layout_marginBottom="12dp"/>
-
-    <Spinner
-        android:id="@+id/deckSpinner"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:backgroundTint="#333333"
-        android:padding="6dp"
-        android:popupBackground="#111111"
-        android:focusable="false"
-        android:focusableInTouchMode="false"
-        android:clickable="true" />
-
-    <Button
-        android:id="@+id/startButton"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:text="Start session"
-        android:textColor="#FFFFFF"
-        android:background="@drawable/btn_nothing"
-        android:layout_marginTop="8dp"/>
-
-    <!-- Glyph code fixed to 24111 (Nothing Phone 3) -->
-
-    <EditText
-        android:id="@+id/customTextInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="Text to display on Glyph"
-        android:inputType="text"
-        android:singleLine="true"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#888888"
-        android:backgroundTint="#333333"
-        android:layout_marginTop="12dp" />
-
-    <Button
-        android:id="@+id/sendCustomTextButton"
-        android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:text="Show on Glyph"
-        android:textColor="#FFFFFF"
-        android:background="@drawable/btn_nothing"
-        android:layout_marginTop="8dp" />
-
-
-
-    <Button
-        android:id="@+id/stopGlyphButton"
-        android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:text="Stop Glyph display"
-        android:textColor="#FFFFFF"
-        android:background="@drawable/btn_nothing"
-        android:layout_marginTop="10dp" />
-
-    <TextView
-        android:id="@+id/debugText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="12sp"
-        android:textColor="#AAAAAA"
-        android:paddingTop="12dp" />
-
-</LinearLayout>
-
-
+    <include android:id="@+id/deckPicker" layout="@layout/deck_picker" android:visibility="gone"/>
+    <com.alcyon.glyphanki.ui.BlackScreen android:id="@+id/curtain" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:background="@color/nothing_bg"
+        android:contentDescription="@string/wake" android:visibility="gone"/>
+</com.alcyon.glyphanki.ui.ReviewRoot>

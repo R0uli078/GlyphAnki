@@ -7,19 +7,67 @@
     android:layout_marginTop="12dp"
     android:padding="12dp">
 
-    <TextView
-        android:id="@+id/labelDisplaySettings"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="DISPLAY"
-        android:textColor="@color/nothing_fg"
-        android:textSize="15sp"/>
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <TextView
+            android:id="@+id/labelDisplaySettings"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="@string/display"
+            android:textColor="@color/nothing_fg"
+            android:textSize="15sp"/>
+        <Button
+            android:id="@+id/togglePreview"
+            style="@style/Capsule.Small"
+            android:text="@string/preview" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/previewPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <com.alcyon.glyphanki.ui.MatrixPreview
+            android:id="@+id/matrixPreview"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="150dp"/>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <TextView android:id="@+id/matrixSize" style="@style/HelpText"
+                android:gravity="center" android:textSize="12sp" />
+            <EditText android:id="@+id/sampleText" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center"
+                android:hint="@string/sample" android:inputType="text" android:imeOptions="actionDone"
+                android:importantForAutofill="no" android:maxLength="80"
+                android:backgroundTint="@color/card_border"
+                android:textSize="14sp" android:textColor="@color/nothing_fg" android:textColorHint="@color/nothing_fg_dim" />
+            <Button android:id="@+id/sampleLatin" style="@style/Capsule.Small"
+                android:layout_marginStart="0dp" android:text="@string/latin"/>
+            <Button android:id="@+id/sampleBitmap" style="@style/Capsule.Small"
+                android:layout_marginTop="4dp" android:layout_marginStart="0dp" android:text="@string/bitmap"/>
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/labelFontSize"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Font Size"
+        android:text="@string/font_size"
         android:textColor="@color/nothing_fg_dim"
         android:textSize="13sp"
         android:layout_marginTop="10dp"/>
@@ -32,7 +80,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Latin"
+            android:text="@string/latin"
             android:textStyle="italic"
             android:textColor="@color/nothing_fg_dim"
             android:textSize="11sp"
@@ -43,6 +91,7 @@
             android:layout_weight="1">
             <SeekBar
                 android:id="@+id/seekFontSizeAscii"
+                android:contentDescription="@string/size_latin"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:max="100"
@@ -62,7 +111,6 @@
             android:id="@+id/valueFontSizeAscii"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="10"
             android:textColor="@color/nothing_fg"
             android:textSize="12sp"
             android:layout_marginStart="8dp"/>
@@ -76,7 +124,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Bitmap"
+            android:text="@string/bitmap"
             android:textStyle="italic"
             android:textColor="@color/nothing_fg_dim"
             android:textSize="11sp"
@@ -87,6 +135,7 @@
             android:layout_weight="1">
             <SeekBar
                 android:id="@+id/seekFontSizeBitmap"
+                android:contentDescription="@string/size_bitmap"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:max="100"
@@ -106,7 +155,6 @@
             android:id="@+id/valueFontSizeBitmap"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="12"
             android:textColor="@color/nothing_fg"
             android:textSize="12sp"
             android:layout_marginStart="8dp"/>
@@ -116,7 +164,7 @@
         android:id="@+id/labelScrollSpeed"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Scroll Speed (ms/pixel)"
+        android:text="@string/speed"
         android:textColor="@color/nothing_fg_dim"
         android:textSize="13sp"
         android:layout_marginTop="16dp"/>
@@ -129,7 +177,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Latin"
+            android:text="@string/latin"
             android:textStyle="italic"
             android:textColor="@color/nothing_fg_dim"
             android:textSize="11sp"
@@ -140,6 +188,7 @@
             android:layout_weight="1">
             <SeekBar
                 android:id="@+id/seekScrollSpeedAscii"
+                android:contentDescription="@string/speed_latin"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:max="100"
@@ -159,7 +208,6 @@
             android:id="@+id/valueScrollSpeedAscii"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="24"
             android:textColor="@color/nothing_fg"
             android:textSize="12sp"
             android:layout_marginStart="8dp"/>
@@ -173,7 +221,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Bitmap"
+            android:text="@string/bitmap"
             android:textStyle="italic"
             android:textColor="@color/nothing_fg_dim"
             android:textSize="11sp"
@@ -184,6 +232,7 @@
             android:layout_weight="1">
             <SeekBar
                 android:id="@+id/seekScrollSpeedBitmap"
+                android:contentDescription="@string/speed_bitmap"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:max="100"
@@ -203,7 +252,6 @@
             android:id="@+id/valueScrollSpeedBitmap"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="34"
             android:textColor="@color/nothing_fg"
             android:textSize="12sp"
             android:layout_marginStart="8dp"/>
@@ -213,7 +261,7 @@
         android:id="@+id/labelScreenBehavior"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Screen"
+        android:text="@string/screen"
         android:textColor="@color/nothing_fg_dim"
         android:textSize="13sp"
         android:layout_marginTop="16dp"/>
@@ -227,12 +275,23 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Keep screen on (dim) during session"
+            android:text="@string/dim"
             android:textColor="@color/nothing_fg"
             android:textSize="12sp"/>
-        <Switch
+        <Switch style="@style/ClassicSwitch"
             android:id="@+id/toggleDimScreen"
+            android:contentDescription="@string/dim"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"/>
     </LinearLayout>
+
+    <Switch style="@style/ClassicSwitch"
+        android:id="@+id/thinText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="32dp"
+        android:switchPadding="12dp"
+        android:text="@string/thin_text"
+        android:textColor="@color/nothing_fg"
+        android:textSize="12sp" />
 </LinearLayout>

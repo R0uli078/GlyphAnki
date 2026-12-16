@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:baselineAligned="false" android:gravity="center_vertical" android:paddingVertical="14dp" android:minHeight="68dp">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp" android:orientation="vertical">
+        <TextView android:id="@+id/parentName" style="@style/HelpText" android:textSize="12sp"
+            android:textColor="@color/nothing_fg_dim" android:layout_marginBottom="4dp"/>
+        <TextView android:id="@+id/deckName" style="@style/HelpText" android:textColor="@color/white"
+            android:textSize="17sp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="end">
+        <TextView android:id="@+id/dueLabel" style="@style/HelpText" android:layout_width="wrap_content"
+            android:textColor="@color/white" android:textSize="15sp"/>
+        <TextView android:id="@+id/selectedLabel" style="@style/HelpText" android:layout_width="wrap_content"
+            android:textColor="@color/due_review" android:text="@string/selected_deck" android:textSize="12sp"/>
+    </LinearLayout>
+</LinearLayout>

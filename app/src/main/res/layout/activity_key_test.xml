@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.alcyon.glyphanki.ui.ReviewScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:layout_marginBottom="14dp">
+            <TextView android:id="@+id/title" style="@style/HelpText" android:layout_width="0dp"
+                android:layout_weight="1" android:text="@string/test_keys" android:textSize="30sp"
+                android:textColor="@color/white"/>
+            <Button android:id="@+id/done" style="@style/Capsule.Small" android:minHeight="48dp"
+                android:textSize="15sp" android:text="@string/done"/>
+        </LinearLayout>
+        <TextView style="@style/HelpText" android:text="@string/volume_help"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:baselineAligned="false">
+            <LinearLayout style="@style/KeyPanel" android:layout_marginEnd="5dp">
+                <TextView android:id="@+id/downLabel" style="@style/KeyLabel"
+                    android:drawableStart="@drawable/ic_minus" android:text="@string/key_down"/>
+                <TextView android:id="@+id/downCount" style="@style/KeyNumber"/>
+            </LinearLayout>
+            <LinearLayout style="@style/KeyPanel" android:layout_marginStart="5dp">
+                <TextView android:id="@+id/upLabel" style="@style/KeyLabel"
+                    android:drawableStart="@drawable/ic_plus" android:text="@string/key_up"/>
+                <TextView android:id="@+id/upCount" style="@style/KeyNumber"/>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:layout_marginVertical="12dp">
+            <TextView android:id="@+id/result" style="@style/HelpText" android:layout_width="0dp"
+                android:layout_weight="1" android:accessibilityLiveRegion="polite"/>
+            <Button android:id="@+id/resetTest" style="@style/Capsule.Small" android:minHeight="48dp"
+                android:textSize="14sp" android:text="@string/reset_test"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/home_panel" android:padding="18dp">
+            <TextView android:id="@+id/number" style="@style/HomeLabel" android:gravity="center"/>
+            <TextView android:id="@+id/example" style="@style/HelpText" android:gravity="center"
+                android:textSize="36sp" android:minHeight="112dp" android:textColor="@color/white"/>
+            <TextView android:id="@+id/help" style="@style/HelpText" android:gravity="center"/>
+        </LinearLayout>
+        <TextView android:id="@+id/lastAction" style="@style/HelpText" android:gravity="center"
+            android:layout_marginTop="14dp" android:textColor="@color/white"
+            android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+        <TextView android:id="@+id/lastBlack" style="@style/HelpText"
+            android:visibility="gone" android:layout_marginTop="18dp"
+            android:background="@drawable/home_panel" android:padding="18dp"/>
+    </LinearLayout>
+</com.alcyon.glyphanki.ui.ReviewScrollView>

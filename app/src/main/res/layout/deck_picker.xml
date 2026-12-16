@@ -1,0 +1,35 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingTop="16dp"
+    android:focusable="true" android:focusableInTouchMode="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <TextView android:id="@+id/pickerTitle" style="@style/HelpText" android:layout_width="0dp"
+            android:layout_weight="1" android:text="@string/choose_deck" android:textColor="@color/white"
+            android:textSize="28sp" android:accessibilityHeading="true"/>
+        <ImageButton android:id="@+id/closeDecks" android:layout_width="48dp" android:layout_height="48dp"
+            android:src="@drawable/ic_close" android:background="@drawable/home_track"
+            android:contentDescription="@android:string/cancel"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginVertical="18dp" android:gravity="center_vertical"
+        android:background="@drawable/home_track" android:paddingStart="18dp" android:paddingEnd="6dp">
+        <EditText android:id="@+id/searchDecks" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:minHeight="54dp" android:background="@null"
+            android:drawableStart="@drawable/ic_search" android:drawablePadding="12dp"
+            android:hint="@string/search_decks" android:inputType="text|textNoSuggestions"
+            android:imeOptions="actionSearch|flagNoPersonalizedLearning" android:maxLength="128"
+            android:importantForAutofill="no" android:saveEnabled="false" android:singleLine="true"
+            android:textSize="16sp" android:textColor="@color/white" android:textColorHint="@color/nothing_fg_dim"/>
+        <ImageButton android:id="@+id/clearSearch" android:layout_width="48dp" android:layout_height="48dp"
+            android:src="@drawable/ic_close" android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:visibility="gone" android:contentDescription="@string/clear_search"/>
+    </LinearLayout>
+    <TextView android:id="@+id/noMatches" style="@style/HelpText" android:gravity="center"
+        android:layout_marginTop="24dp" android:text="@string/no_matching_decks"
+        android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+    <ListView android:id="@+id/deckResults" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:divider="@drawable/field_divider" android:dividerHeight="1dp"
+        android:background="@drawable/home_panel" android:paddingHorizontal="16dp"
+        android:paddingVertical="4dp" android:layout_marginBottom="16dp"/>
+</LinearLayout>

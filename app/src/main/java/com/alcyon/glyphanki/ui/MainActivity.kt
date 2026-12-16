@@ -1,558 +1,505 @@
-@file:Suppress("DirectSystemCurrentTimeMillisUsage")
 package com.alcyon.glyphanki.ui
 
+import android.Manifest
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
-import androidx.activity.viewModels
-import com.alcyon.glyphanki.R
-import androidx.lifecycle.lifecycleScope
-import com.alcyon.glyphanki.viewmodel.MainViewModel
-import kotlinx.coroutines.launch
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Spinner
-import com.alcyon.glyphanki.anki.AnkiRepository
-import com.alcyon.glyphanki.service.ReviewForegroundService
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import android.widget.Button
-import com.alcyon.glyphanki.anki.AnkiAccessManager
-import android.widget.TextView
-import android.widget.EditText
-import android.widget.Toast
-import com.alcyon.glyphanki.glyph.GlyphController
-import android.graphics.Typeface
+import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.ViewGroup
-import android.text.SpannableString
-import android.text.Spannable
-import com.alcyon.glyphanki.ui.CustomTypefaceSpan
-import android.view.Menu
-import android.view.MenuItem
-import com.alcyon.glyphanki.prefs.FieldPreferences
-import android.widget.ImageButton
-// Permissions helpers
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import android.content.BroadcastReceiver
-import android.content.IntentFilter
-import android.content.Context
+import android.view.Window
 import android.view.WindowManager
-import com.alcyon.glyphanki.session.ReviewSessionState
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.viewModels
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.core.text.buildSpannedString
+import androidx.core.text.color
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.alcyon.glyphanki.R
+import com.alcyon.glyphanki.input.VolumeKeys
+import com.alcyon.glyphanki.anki.AnkiAccessManager
+import com.alcyon.glyphanki.anki.AnkiRepository
+import com.alcyon.glyphanki.anki.Deck
+import com.alcyon.glyphanki.databinding.ActivityMainBinding
+import com.alcyon.glyphanki.glyph.GlyphToyService
+import com.alcyon.glyphanki.glyph.MatrixText
+import com.alcyon.glyphanki.prefs.BLACK_SCREEN
+import com.alcyon.glyphanki.prefs.HIDE_OVERLAYS
+import com.alcyon.glyphanki.service.ReviewForegroundService
+import com.alcyon.glyphanki.session.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.combine
+
+internal fun Window.hideAppOverlays(hide: Boolean) {
+    // This install-time permission may be absent on a restricted build.
+    if (context.checkSelfPermission(Manifest.permission.HIDE_OVERLAY_WINDOWS) == PackageManager.PERMISSION_GRANTED) {
+        setHideOverlayWindows(hide)
+    }
+}
+
+internal fun ComponentActivity.applyInsets() {
+    val root = findViewById<View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or
+            WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        WindowInsetsCompat.CONSUMED
+    }
+}
+
+internal fun ComponentActivity.appPermissions() {
+    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
+}
+
+// Retain the current black surface only across configuration changes, never process death.
+internal class ReviewDisplay : ViewModel() {
+    var black: BlackScreenStats? = null
+    var search: DeckSearch? = null
+    var bright = false
+}
 
 class MainActivity : ComponentActivity() {
-
-    private val viewModel: MainViewModel by viewModels()
-    private val globalController by lazy { GlyphController(this) }
-    private val fieldPrefs by lazy { FieldPreferences(this) }
-    private lateinit var debugText: TextView
-
-    // Runtime permission launcher for media read
-    private var onMediaPermGranted: (() -> Unit)? = null
-    private val mediaPermLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        val granted = result.values.all { it }
-        if (granted) {
-            onMediaPermGranted?.invoke()
-        } else {
-            Toast.makeText(this, "Media permission denied — audio playback may fail.", Toast.LENGTH_LONG).show()
-        }
-        onMediaPermGranted = null
+    private val sessionDisplay: ReviewDisplay by viewModels()
+    private lateinit var ui: ActivityMainBinding
+    private val displayPrefs by lazy { getSharedPreferences("display_prefs", MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences("deck_prefs", MODE_PRIVATE) }
+    private var decks = emptyList<Deck>()
+    private var selectedDeck: Deck? = null
+    private val closePicker = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = hideDeckPicker()
+    }
+    private var preview: Job? = null
+    private var darkenOnReady = false
+    private lateinit var picker: DeckPicker
+    private var lastPhase: Phase? = null
+    private val bars by lazy { WindowCompat.getInsetsController(window, window.decorView) }
+    private val wakeOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = wake()
+    }
+    private var refresh: Job? = null
+    private val backup = BackupDialog(this) {
+        prefs.edit { putBoolean("restored", true) }
+        ui.blackSwitch.isChecked = displayPrefs.getBoolean(BLACK_SCREEN, false)
+        ui.restoreSettings.isVisible = false
+        updatePreview()
+    }
+    private val database = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        prefs.edit { putBoolean("permission_denied", !granted) }
+        loadDecks()
+    }
+    private var pendingStart: Bundle? = null
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Both answers are valid. Do not start a dimmed review behind a system dialog.
+        pendingStart?.let { launchSession(it) }
     }
 
-    // Only three UI messages, dedup consecutive
-    private enum class UiMsg { STARTED, CUSTOM, STOPPED }
-    private var lastUiMsg: UiMsg? = null
-    private fun showUiMsg(type: UiMsg, message: String) {
-        if (lastUiMsg == type) return
-        debugText.text = message + "\n"
-        lastUiMsg = type
-    }
-
-    // Wake Glyph once after app launch to avoid first-display hiccup
-    private var glyphWarmed = false
-    private fun warmGlyphIfNeeded() {
-        if (glyphWarmed) return
-        glyphWarmed = true
-        lifecycleScope.launch {
-            try { globalController.showHoldPixel(80) } catch (_: Throwable) {}
-            // Keep-alive pulses for a few seconds after launch to avoid first-frame drop
-            try { globalController.startKeepAlive(2500L) } catch (_: Throwable) {}
-            try { delay(5000) } catch (_: Throwable) {}
-            try { globalController.stopKeepAlive() } catch (_: Throwable) {}
-        }
-    }
-
-    private var dimApplied = false
-    private var originalWindowBrightness: Float? = null
-
-    private fun applyWindowDimIfEnabled() {
-        val enabled = getSharedPreferences("display_prefs", MODE_PRIVATE)
-            .getBoolean("dim_screen_during_session", true)
-        if (!enabled || dimApplied) return
-        try {
-            val w = window
-            if (originalWindowBrightness == null) originalWindowBrightness = w.attributes.screenBrightness
-            w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val lp = w.attributes
-            lp.screenBrightness = 0.01f
-            w.attributes = lp
-            dimApplied = true
-        } catch (_: Throwable) {}
-    }
-
-    private fun clearWindowDim() {
-        if (!dimApplied) return
-        try {
-            val w = window
-            val lp = w.attributes
-            lp.screenBrightness = originalWindowBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-            w.attributes = lp
-            w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } catch (_: Throwable) {}
-        originalWindowBrightness = null
-        dimApplied = false
-    }
-
-    private val serviceStatusReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == com.alcyon.glyphanki.service.ReviewForegroundService.BROADCAST_ACTION) {
-                val status = intent.getStringExtra(com.alcyon.glyphanki.service.ReviewForegroundService.EXTRA_STATUS)
-                when (status) {
-                    com.alcyon.glyphanki.service.ReviewForegroundService.STATUS_STARTED -> {
-                        showUiMsg(UiMsg.STARTED, "Review session started")
-                        applyWindowDimIfEnabled()
-                    }
-                    com.alcyon.glyphanki.service.ReviewForegroundService.STATUS_STOPPED -> {
-                        showUiMsg(UiMsg.STOPPED, "Service stopped")
-                        clearWindowDim()
-                    }
-                }
-            }
-        }
-    }
-
-    private lateinit var deckSpinner: Spinner
-    private val PREFS_DECK = "deck_prefs"
-    private val KEY_LAST_DECK_ID = "last_deck_id"
-
-    override fun onStart() {
-        super.onStart()
-        LocalBroadcastManager.getInstance(this).registerReceiver(
-            serviceStatusReceiver,
-            IntentFilter(com.alcyon.glyphanki.service.ReviewForegroundService.BROADCAST_ACTION)
-        )
-        warmGlyphIfNeeded()
-        // If a session is already active when returning to the activity, re-apply dim
-        if (ReviewSessionState.active) {
-            applyWindowDimIfEnabled()
-        }
-    }
-
-    override fun onStop() {
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(serviceStatusReceiver)
-        // When leaving the activity, clear brightness override to avoid leaking it if session stops later.
-        clearWindowDim()
-        super.onStop()
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBundle("pending_start", pendingStart)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        try {
-            setContentView(R.layout.activity_main)
-            // Ask user to disable battery optimizations if needed
-            runCatching { maybeRequestIgnoreBatteryOptimizations() }
-        } catch (e: Exception) {
-            Toast.makeText(this, "UI init error: ${e.message}", Toast.LENGTH_LONG).show()
-            return
+        ui = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(ui.root)
+        applyInsets()
+        pendingStart = savedInstanceState?.getBundle("pending_start")
+        ui.root.applyTypography(ui.title)
+        listOf(ui.deckPicker.pickerTitle, ui.totalCount, ui.newCount, ui.learnCount, ui.reviewCount).forEach { it.typeface = ui.title.typeface }
+        onBackPressedDispatcher.addCallback(this, wakeOnBack)
+        onBackPressedDispatcher.addCallback(this, closePicker)
+        picker = DeckPicker(ui.deckPicker, { deck ->
+            selected(deck)
+            prefs.edit { putLong("last_deck_id", deck.id) }
+            hideDeckPicker()
+        }, ::hideDeckPicker)
+        ui.pickDeck.setOnClickListener { showDeckPicker() }
+        ui.curtain.setOnClickListener { wake() }
+        if (sessionDisplay.black != null) {
+            val current = ReviewSessionState.status.value
+            if (current.capturesVolume && !current.phoneOnly) setBlack(true) else sessionDisplay.black = null
         }
-
-        // Quick glyph test on long press
-        findViewById<TextView>(R.id.title).setOnLongClickListener {
-            lifecycleScope.launch {
-                try {
-                    globalController.displaySmart("Test Glyph")
-                    Toast.makeText(this@MainActivity, "Glyph test sent", Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Glyph error: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
-            true
+        ui.blackSwitch.setOnCheckedChangeListener { _, checked ->
+            displayPrefs.edit { putBoolean(BLACK_SCREEN, checked) }
         }
-        
-        // Triple tap to force refresh AnkiDroid cache
-        findViewById<TextView>(R.id.title).apply {
-            var clickCount = 0
-            var lastClickTime = 0L
-            setOnClickListener {
-                val now = System.currentTimeMillis()
-                if (now - lastClickTime > 1500) {
-                    clickCount = 1
-                } else {
-                    clickCount++
-                }
-                lastClickTime = now
-                
-                when (clickCount) {
-                    2 -> {
-                        if (now - lastClickTime < 1000) {
-                            // Double tap - test AnkiDroid
-                            testAnkiConnection()
-                        }
-                    }
-                    3 -> {
-                        // Triple tap - force refresh
-                        Toast.makeText(this@MainActivity, "Forcing AnkiDroid cache refresh...", Toast.LENGTH_SHORT).show()
-                        forceAnkiRefresh()
-                        clickCount = 0
-                    }
-                }
-            }
+        ui.blackOption.setOnClickListener { ui.blackSwitch.toggle() }
+        ui.blackNow.setOnClickListener {
+            val state = ReviewSessionState.status.value
+            if (state.reviewing && !state.phoneOnly) setBlack(true)
         }
-
-        deckSpinner = findViewById(R.id.deckSpinner)
-
-        debugText = findViewById(R.id.debugText)
-        val titleView = findViewById<TextView>(R.id.title)
-        val stopBtn = findViewById<Button>(R.id.stopGlyphButton)
-        val settingsBtn = findViewById<ImageButton>(R.id.settingsButton)
-
-        // Rename the button text in UI to English
-        stopBtn.text = getString(R.string.stop_service_button_label)
-
-        // Try to apply Nothing fonts if present
-        fun loadTypeface(vararg names: String): Typeface? {
-            for (n in names) {
-                runCatching { assets.open("fonts/$n").close() }.onSuccess {
-                    return Typeface.createFromAsset(assets, "fonts/$n")
-                }
-            }
-            // scan fonts dir
-            val files = runCatching { assets.list("fonts")?.toList() }.getOrNull().orEmpty()
-            files.firstOrNull { it.contains("NType82", ignoreCase = true) }?.let {
-                return Typeface.createFromAsset(assets, "fonts/$it")
-            }
-            return null
+        ui.restoreSettings.setOnClickListener { backup.chooseBackup() }
+        ui.settingsButton.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        ui.mode.check(if (prefs.getBoolean("phone", false)) R.id.phone else R.id.matrix)
+        ui.mode.setOnCheckedChangeListener { _, id ->
+            prefs.edit { putBoolean("phone", id == R.id.phone) }
+            ui.blackOption.isVisible = decks.isNotEmpty() && id == R.id.matrix
         }
-        fun loadTypefaceJapanese(): Typeface? {
-            // prefer exact known files then scan
-            val exact = loadTypeface(
-                "Ntype-JP.ttf", "NTypeJP.ttf", "NTypeJP-Regular.ttf", "NTypeJP.otf", "ntype_jp.ttf", "ntypejpregular.ttf", "ntypejpregular.otf"
-            )
-            if (exact != null) return exact
-            val files = runCatching { assets.list("fonts")?.toList() }.getOrNull().orEmpty()
-            files.firstOrNull { f ->
-                val l = f.lowercase()
-                (l.contains("ntype") && l.contains("jp")) || l.contains("ntypejpregular")
-            }?.let { return Typeface.createFromAsset(assets, "fonts/$it") }
-            return runCatching { Typeface.create("ntypejpregular", Typeface.NORMAL) }.getOrNull()
+        ui.startButton.setOnClickListener {
+            val deck = selectedDeck ?: return@setOnClickListener
+            start(deck.id)
         }
-        // Use only UDDigiKyokashoN-R for UI (latin & japanese). Keep Ndot for title.
-        val uiTypeface = loadTypeface("UDDigiKyokashoN-R.ttf")
-        val ndot = loadTypeface("Ndot-57.otf", "Ndot-57.ttf")
-        val jpTypeface = uiTypeface
-        uiTypeface?.let { titleView.typeface = it }
-        // Title should be Ndot if available
-        ndot?.let { titleView.typeface = it }
-        // Force Ndot by span to avoid later overrides
-        ndot?.let {
-            val s = SpannableString(titleView.text)
-            s.setSpan(CustomTypefaceSpan(it), 0, s.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            titleView.text = s
+        ui.customTextInput.doAfterTextChanged {
+            updatePreview()
+            ui.sendCustomTextButton.setText(if (it.isNullOrBlank()) R.string.test else R.string.send)
         }
-
+        ui.sendCustomTextButton.setOnClickListener {
+            start(text = sample())
+        }
+        ui.stopButton.setOnClickListener { stopSession() }
+        ui.replay.setOnClickListener { ReviewForegroundService.replay() }
+        ui.reveal.setOnClickListener { ReviewForegroundService.press(Input.REVEAL) }
+        ui.good.setOnClickListener { ReviewForegroundService.press(Input.GOOD) }
+        ui.again.setOnClickListener { ReviewForegroundService.press(Input.AGAIN) }
         lifecycleScope.launch {
-            try {
-                val access = com.alcyon.glyphanki.anki.AnkiAccessManager(this@MainActivity)
-                val decks = withContext(Dispatchers.IO) { com.alcyon.glyphanki.anki.AnkiRepository(this@MainActivity).listDecks() }
-                if (decks.isEmpty()) {
-                    access.openPermissionRequest(this@MainActivity)
-                }
-                val labels: List<String> = if (decks.isEmpty()) listOf("No deck found (check AnkiDroid API)") else decks.map { "${it.second}" }
-                val adapter = object : ArrayAdapter<String>(this@MainActivity, R.layout.spinner_item_dark, labels) {
-                    override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
-                        val v = super.getView(position, convertView, parent) as TextView
-                        v.typeface = uiTypeface ?: v.typeface
-                        // If item contains Japanese chars, prefer ntypejpregular if present
-                        val text = v.text?.toString().orEmpty()
-                        if (text.any { it.code > 0x3000 }) {
-                            jpTypeface?.let { v.typeface = it }
-                        }
-                        return v
-                    }
-                    override fun getDropDownView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
-                        val v = super.getDropDownView(position, convertView, parent) as TextView
-                        v.typeface = uiTypeface ?: v.typeface
-                        val text = v.text?.toString().orEmpty()
-                        if (text.any { it.code > 0x3000 }) {
-                            jpTypeface?.let { v.typeface = it }
-                        }
-                        return v
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                if (displayPrefs.getBoolean(HIDE_OVERLAYS, true)) {
+                    try {
+                        ReviewSessionState.status.collect { window.hideAppOverlays(it.capturesVolume) }
+                    } finally {
+                        window.hideAppOverlays(false)
                     }
                 }
-                adapter.setDropDownViewResource(R.layout.spinner_dropdown_item_dark)
-                deckSpinner.adapter = adapter
-                // Restore last used deck selection
-                val prefs = getSharedPreferences(PREFS_DECK, MODE_PRIVATE)
-                val lastDeckId = prefs.getLong(KEY_LAST_DECK_ID, -1L)
-                if (lastDeckId != -1L) {
-                    val idx = decks.indexOfFirst { it.first == lastDeckId }
-                    if (idx >= 0) deckSpinner.setSelection(idx)
-                }
-                // Save selection on change
-                deckSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                    override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                        if (position in decks.indices) {
-                            val deckId = decks[position].first
-                            prefs.edit().putLong(KEY_LAST_DECK_ID, deckId).apply()
-                        }
-                    }
-                    override fun onNothingSelected(parent: AdapterView<*>) {}
-                }
-            } catch (e: Exception) {
-                debugText.append("Init decks exception: ${e.message}\n")
             }
         }
-
-        val startBtn = findViewById<Button>(R.id.startButton)
-        uiTypeface?.let { face -> startBtn.typeface = face }
-        startBtn.setOnClickListener {
-            // Ensure media read permission before starting session (needed for /storage/emulated/0/AnkiDroid/collection.media)
-            if (!hasMediaReadPermission()) {
-                onMediaPermGranted = { startSessionFromUi(deckSpinner) }
-                requestMediaReadPermission()
-                return@setOnClickListener
-            }
-            startSessionFromUi(deckSpinner)
-        }
-
-        // Settings gear opens SettingsActivity explicitly
-        settingsBtn.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-
-        // Using fixed device code 24111 (Nothing Phone 3)
-
-        // Global controller for better switching
-
-        val sendCustom = findViewById<Button>(R.id.sendCustomTextButton)
-        val customInput = findViewById<EditText>(R.id.customTextInput)
-
-        // Apply UI font everywhere (UDDigiKyokashoN-R), Ndot for title already applied
-        uiTypeface?.let { face ->
-            sendCustom.typeface = face
-            startBtn.typeface = face
-            stopBtn.typeface = face
-            customInput.typeface = face
-        }
-
-        // Also traverse view tree to apply fonts broadly
-        fun applyFontsRecursively(view: View) {
-            when (view) {
-                is TextView -> {
-                    if (view.id == R.id.title) return // keep Ndot on title
-                    val txt = view.text
-                    val content = txt?.toString().orEmpty()
-                    if (content.isNotEmpty() && (uiTypeface != null)) {
-                        val sp = SpannableString(content)
-                        sp.setSpan(CustomTypefaceSpan(uiTypeface), 0, sp.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        view.text = sp
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    combine(GlyphToyService.selected, ReviewSessionState.status) { selected, state ->
+                        selected && state.running && !state.phoneOnly
+                    }.collect { ui.toyStatus.isVisible = it }
+                }
+                ReviewSessionState.status.collect { state ->
+                    render(state)
+                    if (!state.running) {
+                        loadDecks()
+                        updatePreview()
                     } else {
-                        uiTypeface?.let { view.typeface = it }
+                        preview?.cancel()
+                        refresh?.cancel()
                     }
                 }
-                is ViewGroup -> {
-                    for (i in 0 until view.childCount) applyFontsRecursively(view.getChildAt(i))
-                }
-            }
-        }
-        applyFontsRecursively(window.decorView.rootView)
-
-        sendCustom.setOnClickListener {
-            val text = customInput.text?.toString().orEmpty()
-            if (text.isBlank()) {
-                Toast.makeText(this, "Enter text", Toast.LENGTH_SHORT).show()
-            } else {
-                // Decide based on measured width rather than char count
-                val paint = android.graphics.Paint().apply {
-                    color = android.graphics.Color.WHITE
-                    textSize = 8f
-                    isAntiAlias = false
-                    textAlign = android.graphics.Paint.Align.LEFT
-                    style = android.graphics.Paint.Style.FILL
-                    typeface = uiTypeface
-                }
-                val width = paint.measureText(text)
-                if (width > 25f) {
-                    // Mixed rendering with smart scroll when needed
-                    globalController.displaySmart(text)
-                } else {
-                    // Mixed rendering centered (bitmap)
-                    globalController.displaySmart(text)
-                }
-                showUiMsg(UiMsg.CUSTOM, "Custom text displayed")
-            }
-        }
-
-        findViewById<Button>(R.id.stopGlyphButton).setOnClickListener {
-            // Stop current glyph display immediately
-            globalController.stopDisplay()
-            // Stop the running review session cleanly via action
-            val stopIntent = Intent(this, com.alcyon.glyphanki.service.ReviewForegroundService::class.java).apply {
-                putExtra("action", com.alcyon.glyphanki.service.ReviewForegroundService.ACTION_STOP)
-            }
-            runCatching { startService(stopIntent) }
-        }
-    }
-
-    private fun startSessionFromUi(deckSpinner: Spinner) {
-        // Before starting a new session, send a STOP to avoid duplicates
-        val stopIntent = Intent(this, com.alcyon.glyphanki.service.ReviewForegroundService::class.java).apply {
-            putExtra("action", com.alcyon.glyphanki.service.ReviewForegroundService.ACTION_STOP)
-        }
-        runCatching { startService(stopIntent) }
-        // Delay a bit to let service tear down
-        lifecycleScope.launch {
-            delay(150)
-            // If still empty, prompt explicit permission request in AnkiDroid
-            val existing = com.alcyon.glyphanki.anki.AnkiRepository(this@MainActivity).listDecks()
-            if (existing.isEmpty()) {
-                com.alcyon.glyphanki.anki.AnkiAccessManager(this@MainActivity).openPermissionRequest(this@MainActivity)
-                return@launch
-            }
-            val decks2 = com.alcyon.glyphanki.anki.AnkiRepository(this@MainActivity).listDecks()
-            if (decks2.isNotEmpty()) {
-                val position = deckSpinner.selectedItemPosition.coerceIn(0, decks2.lastIndex)
-                val (deckId, _) = decks2[position]
-                // Get field preferences
-                val fronts = fieldPrefs.getFrontFields()
-                val backs = fieldPrefs.getBackFields()
-                val frontFieldName = fronts.firstOrNull() ?: "Front"
-                val backFieldName = backs.firstOrNull() ?: "Back"
-                // Start the review service
-                com.alcyon.glyphanki.service.ReviewForegroundService.startSessionForDeck(
-                    this@MainActivity,
-                    deckId,
-                    frontFieldName,
-                    backFieldName,
-                    fronts,
-                    backs,
-                    enableBackAutoAdvance = false
-                )
-                // Only one start message via broadcast
             }
         }
     }
 
-    private fun hasMediaReadPermission(): Boolean {
-        val perms = requiredMediaPermissions()
-        return perms.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
-    }
-
-    private fun requestMediaReadPermission() {
-        val perms = requiredMediaPermissions()
-        mediaPermLauncher.launch(perms)
-    }
-
-    private fun requiredMediaPermissions(): Array<String> {
-        return if (Build.VERSION.SDK_INT >= 33) {
-            arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
+    private fun start(deck: Long = -1, text: String? = null) {
+        if (pendingStart != null || ReviewSessionState.status.value.running) return
+        val request = Bundle().apply {
+            putLong("deck", deck)
+            putBoolean("phone", text == null && ui.phone.isChecked)
+            putString("text", text)
+        }
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("asked_notifications", false)) {
+            prefs.edit { putBoolean("asked_notifications", true) }
+            pendingStart = request
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            launchSession(request)
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        // Best-effort release of glyph service when leaving screen
-        runCatching {
-            globalController.release()
+    private fun launchSession(request: Bundle) {
+        pendingStart = null
+        bars.hide(WindowInsetsCompat.Type.ime())
+        ui.customTextInput.clearFocus()
+        darkenOnReady = !request.getBoolean("phone") && request.getString("text") == null && ui.blackSwitch.isChecked
+        ReviewForegroundService.start(this, request.getLong("deck"), request.getBoolean("phone"), request.getString("text"))
+    }
+
+    private fun sample() = ui.customTextInput.text.toString().trim().ifBlank { getString(R.string.title) }
+
+    private fun updatePreview() {
+        preview?.cancel()
+        if (ReviewSessionState.status.value.running) return
+        val text = sample()
+        val size = ui.homePreview.size
+        preview = lifecycleScope.launch {
+            delay(65)
+            val line = withContext(Dispatchers.Default) { MatrixText(text, size, displayPrefs) }
+            ui.homePreview.show(text, line)
+        }
+    }
+
+    private val holdToStop: () -> Unit = {
+        if (ui.curtain.isVisible) {
+            ui.curtain.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            stopSession()
+        }
+    }
+
+    private fun stopSession() {
+        wake()
+        ReviewForegroundService.stop(this)
+    }
+
+    private fun focusBlackScreen() {
+        window.captureReviewKeys()
+        ui.curtain.isFocusableInTouchMode = true
+        ui.curtain.requestFocus()
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.hide(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+        if (VolumeKeys.shared.onHold !== holdToStop) {
+            VolumeKeys.shared.onHold = holdToStop
+            VolumeKeys.shared.onBlackPress = { sessionDisplay.black?.received() }
+        }
+    }
+
+    private fun releaseHold() {
+        if (VolumeKeys.shared.onHold === holdToStop) {
+            VolumeKeys.shared.onHold = null
+            VolumeKeys.shared.onBlackPress = null
+        }
+    }
+
+    private fun setBlack(enabled: Boolean) {
+        if (ui.curtain.isVisible == enabled) return
+        wakeOnBack.isEnabled = enabled
+        ui.curtain.isVisible = enabled
+        ui.surface.visibility = if (enabled) View.INVISIBLE else View.VISIBLE
+        if (enabled) {
+            if (sessionDisplay.black == null) sessionDisplay.black = BlackScreenStats.start()
+            focusBlackScreen()
+        } else {
+            sessionDisplay.black = null
+            releaseHold()
+            bars.show(WindowInsetsCompat.Type.systemBars())
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            ui.page.scrollTo(0, 0)
+            ui.page.requestFocus()
+        }
+        updateBrightness(ReviewSessionState.status.value)
+    }
+
+    private fun wake() {
+        darkenOnReady = false
+        sessionDisplay.bright = true
+        setBlack(false)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!::ui.isInitialized) return
+        if (hasFocus && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            window.captureReviewKeys()
+            ReviewForegroundService.refreshDisplay()
+        }
+        if (!ui.curtain.isVisible) return
+        if (!hasFocus) {
+            sessionDisplay.black?.lostFocus()
+            VolumeKeys.shared.cancelPending()
+        } else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            focusBlackScreen()
+            updateBrightness(ReviewSessionState.status.value)
         }
     }
 
     override fun onResume() {
         super.onResume()
-        // Only reinitialize if needed, not on every resume to avoid crashes
-        // The controller will handle reconnection automatically when needed
+        window.captureReviewKeys()
+        ReviewForegroundService.refreshDisplay()
+        val current = ReviewSessionState.status.value
+        if (ui.curtain.isVisible) {
+            focusBlackScreen()
+        } else if (darkenOnReady && current.reviewing && !current.phoneOnly) {
+            darkenOnReady = false
+            setBlack(true)
+        }
+        updateBrightness(current)
     }
 
-    private fun maybeRequestIgnoreBatteryOptimizations() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val pm = getSystemService(android.os.PowerManager::class.java)
-            val pkg = packageName
-            val ignoring = pm?.isIgnoringBatteryOptimizations(pkg) == true
-            if (!ignoring) {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                intent.data = Uri.parse("package:$pkg")
-                startActivity(intent)
+    override fun onPause() {
+        // A temporary dialog may pause the activity without hiding the window.
+        VolumeKeys.shared.cancelPending()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        refresh?.cancel()
+        if (closePicker.isEnabled) {
+            sessionDisplay.search = picker.snapshot()
+            hideDeckPicker()
+        }
+        darkenOnReady = false
+        if (ui.curtain.isVisible && !isChangingConfigurations) {
+            sessionDisplay.black?.leftApp()
+            wake()
+        }
+        releaseHold()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        releaseHold()
+        super.onDestroy()
+    }
+
+    private fun updateBrightness(state: ReviewStatus) {
+        val dim = !state.phoneOnly && !state.stopping &&
+            (state.reviewing || state.phase == Phase.SAVING || (state.phase == Phase.LOADING && state.counts.total > 0)) &&
+            displayPrefs.getBoolean("dim_screen_during_session", true)
+        val keepOn = dim || ui.curtain.isVisible
+        ui.root.keepScreenOn = keepOn
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (keepOn) window.addFlags(flag) else window.clearFlags(flag)
+        val level = if (ui.curtain.isVisible || (dim && !sessionDisplay.bright)) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        if (window.attributes.screenBrightness != level) {
+            window.attributes = window.attributes.apply { screenBrightness = level }
+        }
+    }
+
+    private fun showDeckPicker(search: DeckSearch? = null) {
+        val current = selectedDeck ?: return
+        bars.hide(WindowInsetsCompat.Type.ime())
+        ui.customTextInput.clearFocus()
+        ui.surface.isVisible = false
+        closePicker.isEnabled = true
+        picker.show(decks, current, search)
+    }
+
+    private fun hideDeckPicker() {
+        if (!closePicker.isEnabled) return
+        closePicker.isEnabled = false
+        bars.hide(WindowInsetsCompat.Type.ime())
+        ui.deckPicker.root.isVisible = false
+        ui.surface.isVisible = true
+        ui.page.requestFocus()
+    }
+
+    private fun selected(deck: Deck) {
+        selectedDeck = deck
+        ui.pickDeck.text = deck.title
+        ui.deckGroup.text = deck.group.ifBlank { getString(R.string.deck) }
+        val counts = deck.counts
+        ui.due.isVisible = counts != null
+        if (counts == null) return
+        ui.dial.show(counts)
+        ui.totalCount.text = getString(R.string.numeric_value, counts.total)
+        ui.newCount.text = getString(R.string.numeric_value, counts.new)
+        ui.learnCount.text = getString(R.string.numeric_value, counts.learning)
+        ui.reviewCount.text = getString(R.string.numeric_value, counts.review)
+    }
+
+    private fun loadDecks() {
+        ui.blackSwitch.isChecked = displayPrefs.getBoolean(BLACK_SCREEN, false)
+        refresh?.cancel()
+        decks = emptyList()
+        selectedDeck = null
+        ui.pickDeck.isVisible = false
+        ui.mode.isVisible = false
+        ui.deckGroup.setText(R.string.deck)
+        ui.connected.isVisible = false
+        ui.due.isVisible = false
+        ui.blackOption.isVisible = false
+        ui.startButton.isVisible = false
+        ui.deckStatus.isVisible = true
+        ui.connectButton.isVisible = true
+        val access = AnkiAccessManager(this)
+        if (!access.granted) sessionDisplay.search = null
+        ui.restoreSettings.isVisible = !access.granted && !prefs.getBoolean("restored", false)
+        ui.connectButton.setText(R.string.refresh)
+        ui.connectButton.setOnClickListener { loadDecks() }
+        if (access.packageName == null) {
+            ui.deckStatus.setText(R.string.no_anki)
+            return
+        }
+        if (!access.granted) {
+            ui.deckStatus.setText(R.string.need_permission)
+            val settings = prefs.getBoolean("permission_denied", false) &&
+                !shouldShowRequestPermissionRationale(access.permission)
+            ui.connectButton.setText(if (settings) R.string.permissions else R.string.connect)
+            ui.connectButton.setOnClickListener {
+                if (settings) appPermissions() else database.launch(access.permission)
             }
+            return
         }
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, 1, 0, "Settings").setIcon(android.R.drawable.ic_menu_preferences).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == 1) {
-            startActivity(Intent(this, SettingsActivity::class.java))
-            return true
-        }
-        return super.onOptionsItemSelected(item)
-    }
-    
-    private fun testAnkiConnection() {
-        lifecycleScope.launch {
+        ui.deckStatus.setText(R.string.loading)
+        ui.connectButton.isVisible = false
+        refresh = lifecycleScope.launch {
             try {
-                val repo = AnkiRepository(this@MainActivity)
-                                val deckPairs = repo.listDecks()
-                val deckInfo = deckPairs.take(3).joinToString(", ") { "${it.second} (${it.first})" }
-                Toast.makeText(this@MainActivity, "AnkiDroid OK: $deckInfo", Toast.LENGTH_LONG).show()
-                
-                if (deckPairs.isNotEmpty()) {
-                    val firstDeckId = deckPairs.first().first
-                    
-                    // Test force sync
-                    repo.forceSyncRefresh()
-                    
-                    val cards = repo.loadReviewCards(firstDeckId)
-                    val message = "Cards: ${cards.size} loaded from deck ${deckPairs.first().second}"
-                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
-                    
-                    // Show details about first few cards
-                    if (cards.isNotEmpty()) {
-                        val details = cards.take(2).joinToString("; ") { 
-                            "Note${it.noteId}:${it.cardOrd}" 
-                        }
-                        Toast.makeText(this@MainActivity, "Sample: $details", Toast.LENGTH_LONG).show()
-                    }
-                }
-            } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "AnkiDroid Error: ${e.message}", Toast.LENGTH_LONG).show()
+                decks = AnkiRepository(this@MainActivity).listDecks()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ui.deckStatus.setText(R.string.anki_failed)
+                ui.connectButton.isVisible = true
+                return@launch
+            }
+            if (decks.isEmpty()) {
+                ui.deckStatus.setText(R.string.no_decks)
+                ui.connectButton.isVisible = true
+                return@launch
+            }
+            ui.deckStatus.isVisible = false
+            ui.pickDeck.isVisible = true
+            ui.mode.isVisible = true
+            ui.connected.isVisible = true
+            ui.blackOption.isVisible = ui.matrix.isChecked
+            ui.startButton.isVisible = true
+            val last = prefs.getLong("last_deck_id", -1)
+            selected(decks.firstOrNull { it.id == last } ?: decks.first())
+            sessionDisplay.search?.let {
+                sessionDisplay.search = null
+                showDeckPicker(it)
             }
         }
     }
-    
-    private fun forceAnkiRefresh() {
-        lifecycleScope.launch {
-            try {
-                // Try to force AnkiDroid to refresh by making several quick queries
-                val repo = AnkiRepository(this@MainActivity)
-                val decks = repo.listDecks()
-                Toast.makeText(this@MainActivity, "Found "+decks.size+" decks after refresh", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Refresh failed: ${e.message}", Toast.LENGTH_SHORT).show()
+
+    private fun render(state: ReviewStatus) = with(ui) {
+        if (state.running) {
+            sessionDisplay.search = null
+            hideDeckPicker()
+        }
+        // Long reviews start each side at the top. Audio status changes keep the reading position.
+        if (state.reviewing && state.phase != lastPhase) page.scrollTo(0, 0)
+        lastPhase = state.phase
+        counts.isVisible = state.counts.total > 0
+        if (counts.isVisible) {
+            counts.text = buildSpannedString {
+                append(getString(R.string.reviewed_total, state.counts.total))
+                append("   ·   ")
+                color(getColor(R.color.due_review)) { append(getString(R.string.reviewed_good, state.counts.good)) }
+                append("   ·   ")
+                color(getColor(R.color.due_learn)) { append(getString(R.string.reviewed_again, state.counts.again)) }
             }
         }
+        replay.isVisible = state.reviewing && state.canReplay
+        audioIssue.isVisible = state.reviewing && state.audioFailed
+        status.text = state.message
+        status.isVisible = state.message.isNotEmpty()
+        reviewPanel.isVisible = !state.running
+        customPanel.isVisible = !state.running
+        settingsButton.isVisible = !state.running
+        stopButton.isVisible = state.running && !state.stopping
+        sidePanel.isVisible = state.reviewing
+        side.setText(if (state.phase == Phase.BACK) R.string.back_side else R.string.front_side)
+        blackNow.isVisible = state.reviewing && !state.phoneOnly
+        gradeBar.isVisible = state.phase == Phase.BACK
+        card.isVisible = state.reviewing
+        card.text = state.card
+        reveal.isVisible = state.phase == Phase.FRONT
+        again.isVisible = state.phase == Phase.BACK
+        good.isVisible = again.isVisible
+        if (!state.capturesVolume || state.phoneOnly) {
+            darkenOnReady = false
+            sessionDisplay.bright = false
+            setBlack(false)
+        } else if (darkenOnReady && state.reviewing && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            darkenOnReady = false
+            setBlack(true)
+        }
+        updateBrightness(state)
     }
 }
-
-
