@@ -1,6 +1,9 @@
 package com.alcyon.glyphanki
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import android.os.Looper
 import android.view.WindowManager
 import android.content.Context
@@ -40,6 +43,25 @@ class PreviewTest {
 
     @After fun resetSession() = ReviewSessionState.update(ReviewStatus())
 
+    @Test fun audioGuideAndPickerStartAtTheAnkiDroidFolder() {
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use {
+            val settings = it.get()
+            val guide = settings.findViewById<TextView>(R.id.folderGuide)
+            assertTrue(guide.isShown)
+            assertTrue(guide.text.contains("AnkiDroid/collection.media"))
+            settings.findViewById<View>(R.id.btnPickMediaFolder).performClick()
+            val request = shadowOf(settings).nextStartedActivityForResult.intent
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, request.action)
+            val hint = request.getParcelableExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri::class.java)
+            assertEquals("primary:AnkiDroid/collection.media", hint?.lastPathSegment)
+            val audio = settings.findViewById<Switch>(R.id.toggleAudio)
+            audio.performClick()
+            assertFalse(guide.isShown)
+            audio.performClick()
+            assertTrue(guide.isShown)
+        }
+    }
+
     @Test fun capturedSequenceOnlyTriggersOnceEvenAcrossTransitions() {
         val actions = mutableListOf<Input>()
         val keys = VolumeKeys { actions.add(it) }
@@ -50,8 +72,9 @@ class PreviewTest {
         assertTrue(keys.handle(down(10)))
         assertTrue(keys.handle(down(10, 1)))
         assertFalse(keys.handle(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A)))
-        ReviewSessionState.update(ReviewStatus(Phase.SAVING))
+        assertTrue(actions.isEmpty())
         assertTrue(keys.handle(up(10)))
+        ReviewSessionState.update(ReviewStatus(Phase.SAVING))
         assertTrue(keys.handle(down(30)))
         ReviewSessionState.update(ReviewStatus(Phase.IDLE))
         assertTrue(keys.handle(up(30)))

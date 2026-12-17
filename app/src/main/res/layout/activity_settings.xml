@@ -1,382 +1,118 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingBottom="16dp"
-        android:paddingTop="18dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:paddingBottom="8dp">
-            <TextView
-                android:id="@+id/settingsTitle"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:text="@string/settings"
-                android:textColor="@color/nothing_fg"
-                android:textSize="24sp"/>
-            <TextView android:id="@+id/versionLabel" style="@style/HelpText"
-                android:layout_width="wrap_content" android:textSize="12sp"
-                android:textColor="@color/nothing_fg_dim" android:layout_marginEnd="6dp" />
-            <Button
-                android:id="@+id/backupButton"
-                style="@style/Capsule.Small"
-                android:text="@string/backup" />
-        </LinearLayout>
-
-        <!-- Card: Reverse Mode -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="8dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/reverse"
-                android:textColor="@color/nothing_fg"
-                android:textSize="15sp"/>
-            <Switch style="@style/ClassicSwitch"
-                android:id="@+id/switch_reverse_mode"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/reverse"
-                android:checked="false"
-                android:layout_gravity="end" />
-        </LinearLayout>
-
-        <!-- Card: Text settings (Front & Back in one block) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:layout_marginTop="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/text"
-                android:textColor="@color/nothing_fg"
-                android:textSize="15sp"/>
-
-            <!-- Front Row -->
-            <TextView
-                android:id="@+id/labelFront"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/front_fields"
-                android:textColor="@color/nothing_fg_dim"
-                android:textSize="13sp"
-                android:layout_marginTop="6dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="4dp">
-                <EditText
-                    android:id="@+id/frontInput"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:minHeight="32dp"
-                    android:layout_weight="1"
-                    android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
-                    android:textColor="@color/nothing_fg"
-                    android:textColorHint="@color/nothing_fg_dim"
-                    android:textSize="13sp"
-                    android:backgroundTint="#333333"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"/>
-                <Button
-                    android:id="@+id/addFront"
-                    style="@style/Capsule.Small"
-                    android:text="@string/add" />
-            </LinearLayout>
-
-            <LinearLayout android:orientation="vertical"
-                android:showDividers="middle"
-                android:divider="@drawable/field_divider"
-                android:id="@+id/frontList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:paddingBottom="4dp"/>
-
-            <!-- Back Row -->
-            <TextView
-                android:id="@+id/labelBack"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/back_fields"
-                android:textColor="@color/nothing_fg_dim"
-                android:textSize="13sp"
-                android:layout_marginTop="8dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="4dp">
-                <EditText
-                    android:id="@+id/backInput"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:minHeight="32dp"
-                    android:layout_weight="1"
-                    android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
-                    android:textColor="@color/nothing_fg"
-                    android:textColorHint="@color/nothing_fg_dim"
-                    android:textSize="13sp"
-                    android:backgroundTint="#333333"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"/>
-                <Button
-                    android:id="@+id/addBack"
-                    style="@style/Capsule.Small"
-                    android:text="@string/add" />
-            </LinearLayout>
-
-            <LinearLayout android:orientation="vertical"
-                android:showDividers="middle"
-                android:divider="@drawable/field_divider"
-                android:id="@+id/backList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"/>
-        </LinearLayout>
-
-        <!-- Card: Audio settings (moved after Text) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:layout_marginTop="12dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/audio"
-                    android:textColor="@color/nothing_fg"
-                    android:textSize="15sp"/>
-                <Switch style="@style/ClassicSwitch"
-                    android:id="@+id/toggleAudio"
-                    android:contentDescription="@string/audio"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/audioSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone"
-                android:layout_marginTop="8dp">
-
-                <TextView
-                    android:id="@+id/labelFrontAudio"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/front_audio"
-                    android:textColor="@color/nothing_fg_dim"
-                    android:textSize="13sp"/>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="4dp">
-                    <EditText
-                        android:id="@+id/frontAudioInput"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content" android:minHeight="32dp"
-                        android:layout_weight="1"
-                        android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
-                        android:textColor="@color/nothing_fg"
-                        android:textColorHint="@color/nothing_fg_dim"
-                        android:textSize="13sp"
-                        android:backgroundTint="#333333"
-                        android:paddingLeft="10dp"
-                        android:paddingRight="10dp"/>
-                    <Button
-                        android:id="@+id/addFrontAudio"
-                        style="@style/Capsule.Small"
-                        android:text="@string/add" />
-                </LinearLayout>
-
-                <LinearLayout android:orientation="vertical"
-                    android:showDividers="middle"
-                    android:divider="@drawable/field_divider"
-                    android:id="@+id/frontAudioList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"/>
-
-                <TextView
-                    android:id="@+id/labelBackAudio"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/back_audio"
-                    android:textColor="@color/nothing_fg_dim"
-                    android:textSize="13sp"
-                    android:layout_marginTop="8dp"/>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="4dp">
-                    <EditText
-                        android:id="@+id/backAudioInput"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content" android:minHeight="32dp"
-                        android:layout_weight="1"
-                        android:hint="@string/field_name" android:inputType="text" android:importantForAutofill="no"
-                        android:textColor="@color/nothing_fg"
-                        android:textColorHint="@color/nothing_fg_dim"
-                        android:textSize="13sp"
-                        android:backgroundTint="#333333"
-                        android:paddingLeft="10dp"
-                        android:paddingRight="10dp"/>
-                    <Button
-                        android:id="@+id/addBackAudio"
-                        style="@style/Capsule.Small"
-                        android:text="@string/add" />
-                </LinearLayout>
-
-                <LinearLayout android:orientation="vertical"
-                    android:showDividers="middle"
-                    android:divider="@drawable/field_divider"
-                    android:id="@+id/backAudioList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"/>
-
-                <TextView
-                    android:id="@+id/safStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/caption_gray"
-                    android:textSize="12sp"
-                    android:layout_marginTop="8dp"/>
-
-                <Button
-                    android:id="@+id/btnPickMediaFolder"
-                    style="@style/Capsule"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/folder" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/shortcutPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:layout_marginTop="12dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/controls"
-                android:textColor="@color/nothing_fg"
-                android:textSize="15sp"/>
-
-            <TextView style="@style/HelpText"
-                android:layout_marginTop="8dp" android:textSize="12sp"
-                android:text="@string/in_app_keys" />
-
-            <TextView android:id="@+id/toyHelp" style="@style/HelpText"
-                android:layout_marginTop="10dp" android:textSize="13sp"
-                android:text="@string/toy_help" android:visibility="gone" />
-
-            <Button android:id="@+id/manageToys" style="@style/Capsule"
-                android:layout_marginTop="10dp" android:minHeight="44dp"
-                android:layout_width="match_parent" android:visibility="gone"
-                android:text="@string/manage_toys" />
-
-            <Button android:id="@+id/testKeys" style="@style/Capsule"
-                android:layout_marginTop="10dp" android:minHeight="44dp"
-                android:layout_width="match_parent" android:text="@string/test_keys" />
-
-            <Switch
-                android:id="@+id/hideOverlays"
-                style="@style/ClassicSwitch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="32dp"
-                android:layout_marginTop="6dp"
-                android:switchPadding="12dp"
-                android:text="@string/hide_overlays"
-                android:textColor="@color/nothing_fg"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Card: AnkiDroid API permission -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:layout_marginTop="12dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/anki"
-                android:textColor="@color/nothing_fg"
-                android:textSize="15sp"/>
-
-            <TextView
-                android:id="@+id/ankiApiStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/caption_gray"
-                android:textSize="12sp"
-                android:layout_marginTop="8dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="center_vertical"
-                android:layout_marginTop="6dp">
-
-                <Button
-                    android:id="@+id/btnGrantAnkiApi"
-                    style="@style/Capsule"
-                    android:text="@string/connect" />
-
-                <Button
-                    android:id="@+id/btnOpenAnki"
-                    style="@style/Capsule"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/permissions" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <include android:id="@+id/display" layout="@layout/settings_display_card" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingHorizontal="18dp">
+    <LinearLayout style="@style/SettingsRow" android:paddingVertical="14dp">
+        <ImageButton android:id="@+id/closeSettings" android:layout_width="48dp" android:layout_height="48dp"
+            android:src="@drawable/ic_back"
+            android:background="@drawable/home_track" android:contentDescription="@string/done"/>
+        <TextView android:id="@+id/settingsTitle" style="@style/SettingsHeading"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="14dp"
+            android:text="@string/settings" android:textSize="30sp" android:maxLines="1"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="17sp" android:autoSizeMaxTextSize="30sp"/>
+        <Button android:id="@+id/backupButton" style="@style/SettingsAdd" android:text="@string/backup"/>
     </LinearLayout>
-</ScrollView>
+    <RadioGroup android:id="@+id/settingsTabs" style="@style/SettingsRow" android:orientation="horizontal"
+        android:background="@drawable/home_track" android:padding="4dp">
+        <RadioButton android:id="@+id/setupTab" style="@style/SettingsTab" android:text="@string/setup_tab"/>
+        <RadioButton android:id="@+id/fieldsTab" style="@style/SettingsTab" android:text="@string/fields_tab"/>
+        <RadioButton android:id="@+id/displayTab" style="@style/SettingsTab" android:text="@string/display_tab"/>
+    </RadioGroup>
+    <ScrollView android:id="@+id/settingsScroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:scrollbars="none">
+        <LinearLayout style="@style/SettingsStack" android:paddingBottom="22dp"
+            android:focusable="true" android:focusableInTouchMode="true">
+            <LinearLayout android:id="@+id/setupPage" style="@style/SettingsStack">
+                <LinearLayout style="@style/SettingsCard">
+                    <LinearLayout style="@style/SettingsRow">
+                        <TextView style="@style/SettingsHeading" android:layout_width="0dp" android:layout_weight="1"
+                            android:drawableStart="@drawable/ic_audio" android:text="@string/audio"/>
+                        <Switch android:id="@+id/toggleAudio" style="@style/SettingsSwitch"
+                            android:layout_width="wrap_content" android:contentDescription="@string/audio"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/audioDisabled" style="@style/SettingsCaption"
+                        android:text="@string/audio_disabled" android:visibility="gone"/>
+                    <LinearLayout android:id="@+id/audioSection" style="@style/SettingsStack">
+                        <TextView android:id="@+id/safStatus" style="@style/SettingsStatus"/>
+                        <TextView android:id="@+id/folderGuide" style="@style/SettingsCaption" android:text="@string/folder_guide"/>
+                        <Button android:id="@+id/btnPickMediaFolder" style="@style/SettingsButton"
+                            android:drawableStart="@drawable/ic_folder" android:text="@string/folder"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView style="@style/SettingsHeading" android:drawableStart="@drawable/ic_cards"
+                        android:text="@string/anki"/>
+                    <TextView android:id="@+id/ankiApiStatus" style="@style/SettingsStatus"/>
+                    <LinearLayout style="@style/SettingsRow" android:layout_marginTop="12dp">
+                        <Button android:id="@+id/btnGrantAnkiApi" style="@style/SettingsButton" android:layout_marginTop="0dp"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="8dp"
+                            android:text="@string/connect"/>
+                        <Button android:id="@+id/btnOpenAnki" style="@style/SettingsButton" android:layout_marginTop="0dp"
+                            android:layout_width="0dp" android:layout_weight="1" android:text="@string/permissions"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/shortcutPanel" style="@style/SettingsCard">
+                    <TextView style="@style/SettingsHeading" android:drawableStart="@drawable/ic_controls"
+                        android:text="@string/controls"/>
+                    <TextView style="@style/SettingsCaption" android:text="@string/in_app_keys"/>
+                    <Button android:id="@+id/testKeys" style="@style/SettingsButton" android:text="@string/test_keys"/>
+                    <Switch android:id="@+id/hideOverlays" style="@style/SettingsSwitch"
+                        android:text="@string/hide_overlays" android:layout_marginTop="6dp"/>
+                    <TextView android:id="@+id/toyHelp" style="@style/SettingsCaption"
+                        android:text="@string/toy_help" android:visibility="gone"/>
+                    <Button android:id="@+id/manageToys" style="@style/SettingsButton"
+                        android:visibility="gone" android:text="@string/manage_toys"/>
+                </LinearLayout>
+                <TextView android:id="@+id/versionLabel" style="@style/SettingsCaption"
+                    android:layout_marginTop="18dp" android:gravity="center" android:textSize="12sp"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/fieldsPage" style="@style/SettingsStack" android:visibility="gone">
+                <Switch android:id="@+id/switch_reverse_mode" style="@style/SettingsSwitch"
+                    android:layout_marginTop="8dp" android:paddingHorizontal="12dp" android:text="@string/reverse"/>
+                <LinearLayout style="@style/SettingsCard" android:layout_marginTop="4dp">
+                    <TextView style="@style/SettingsHeading" android:text="@string/text" android:drawableStart="@drawable/ic_cards"/>
+                    <TextView style="@style/SettingsCaption" android:text="@string/field_order"/>
+                    <TextView android:id="@+id/labelFront" android:labelFor="@id/frontInput" style="@style/SettingsCaption"
+                        android:text="@string/front_fields" android:layout_marginTop="14dp"/>
+                    <LinearLayout style="@style/SettingsRow" android:layout_marginTop="6dp">
+                        <EditText android:id="@+id/frontInput" style="@style/SettingsField"
+                            android:importantForAutofill="no" android:inputType="text"/>
+                        <Button android:id="@+id/addFront" style="@style/SettingsAdd" android:text="@string/add"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/frontList" style="@style/SettingsStack"
+                        android:showDividers="middle" android:divider="@drawable/field_divider"/>
+                    <TextView android:id="@+id/labelBack" android:labelFor="@id/backInput" style="@style/SettingsCaption"
+                        android:text="@string/back_fields" android:layout_marginTop="14dp"/>
+                    <LinearLayout style="@style/SettingsRow" android:layout_marginTop="6dp">
+                        <EditText android:id="@+id/backInput" style="@style/SettingsField"
+                            android:importantForAutofill="no" android:inputType="text"/>
+                        <Button android:id="@+id/addBack" style="@style/SettingsAdd" android:text="@string/add"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/backList" style="@style/SettingsStack"
+                        android:showDividers="middle" android:divider="@drawable/field_divider"/>
+                </LinearLayout>
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView style="@style/SettingsHeading" android:text="@string/audio" android:drawableStart="@drawable/ic_audio"/>
+                    <TextView android:id="@+id/labelFrontAudio" android:labelFor="@id/frontAudioInput" style="@style/SettingsCaption"
+                        android:text="@string/front_audio" android:layout_marginTop="14dp"/>
+                    <LinearLayout style="@style/SettingsRow" android:layout_marginTop="6dp">
+                        <EditText android:id="@+id/frontAudioInput" style="@style/SettingsField"
+                            android:importantForAutofill="no" android:inputType="text"/>
+                        <Button android:id="@+id/addFrontAudio" style="@style/SettingsAdd" android:text="@string/add"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/frontAudioList" style="@style/SettingsStack"
+                        android:showDividers="middle" android:divider="@drawable/field_divider"/>
+                    <TextView android:id="@+id/labelBackAudio" android:labelFor="@id/backAudioInput" style="@style/SettingsCaption"
+                        android:text="@string/back_audio" android:layout_marginTop="14dp"/>
+                    <LinearLayout style="@style/SettingsRow" android:layout_marginTop="6dp">
+                        <EditText android:id="@+id/backAudioInput" style="@style/SettingsField"
+                            android:importantForAutofill="no" android:inputType="text"/>
+                        <Button android:id="@+id/addBackAudio" style="@style/SettingsAdd" android:text="@string/add"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/backAudioList" style="@style/SettingsStack"
+                        android:showDividers="middle" android:divider="@drawable/field_divider"/>
+                </LinearLayout>
+            </LinearLayout>
+            <include android:id="@+id/display" layout="@layout/settings_display_card" android:visibility="gone"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

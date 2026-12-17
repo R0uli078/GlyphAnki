@@ -13,12 +13,16 @@ internal class Fields(private val names: List<String>, private val values: List<
         }
     }
 
-    fun first(priority: List<String>, definition: Boolean = false): String? = candidates(priority)
-        .firstOrNull {
-            val text = if (definition) HtmlParser.extractDefinitionSummary(it) else HtmlParser.extractTextFromHtml(it)
-            text.isNotBlank()
+    fun firstText(priority: List<String>, definition: Boolean = false): String? {
+        for (raw in candidates(priority)) {
+            val text = if (definition) HtmlParser.extractDefinitionSummary(raw) else HtmlParser.extractTextFromHtml(raw)
+            if (text.isBlank()) continue
+            // A cloze in the winning field requires the rendered side, even when HTML-encoded.
+            if (HtmlParser.needsTemplate(raw) || HtmlParser.needsTemplate(text)) return null
+            return text
         }
-        ?.takeUnless(HtmlParser::needsTemplate)
+        return null
+    }
 
     fun audio(priority: List<String>): String? = candidates(priority).firstNotNullOfOrNull(::audioFile)
 }

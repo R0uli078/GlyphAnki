@@ -65,6 +65,23 @@ class AndroidTest {
         }
     }
 
+    @Test fun undoRestoresRemovedAudioFieldAtItsOriginalPriority() {
+        val fields = FieldPreferences(RuntimeEnvironment.getApplication())
+        val original = listOf("WordAudio", "Audio", "Example")
+        fields.setFrontAudioFields(original)
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use {
+            val settings = it.get()
+            settings.findViewById<View>(R.id.fieldsTab).performClick()
+            val list = settings.findViewById<android.widget.LinearLayout>(R.id.frontAudioList)
+            list.getChildAt(1).findViewById<View>(R.id.btnDelete).performClick()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertEquals(listOf("WordAudio", "Example"), fields.getFrontAudioFields())
+            settings.findViewById<View>(com.google.android.material.R.id.snackbar_action).performClick()
+            assertEquals(original, fields.getFrontAudioFields())
+            assertEquals("Audio", list.getChildAt(1).findViewById<TextView>(R.id.fieldName).text.toString())
+        }
+    }
+
     @Test fun inactiveShortcutNeverConsumesInput() {
         val keys = VolumeKeys()
         for (code in listOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_A)) {
@@ -79,6 +96,7 @@ class AndroidTest {
         shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = "com.ichi2.anki" })
         val provider = object : ContentProvider() {
             var writes = 0
+            var cloze = false
             override fun onCreate() = true
             override fun getType(uri: Uri): String? = null
             override fun insert(uri: Uri, values: ContentValues?): Uri = error("Unexpected insert")
@@ -92,8 +110,15 @@ class AndroidTest {
                         assertEquals(listOf("42", "1"), args!!.toList())
                         addRow(arrayOf<Any>(123L, 2))
                     }
-                    "/notes/123" -> addRow(arrayOf<Any>(77L, "語\u001fword"))
-                    "/models/77" -> addRow(arrayOf("Word\u001fMeaning"))
+                    "/notes/123" -> {
+                        val word = if (cloze) "{{c3::secret}}" else "<b>語</b>"
+                        addRow(arrayOf<Any>(77L, "$word\u001fword\u001f[sound:a.mp3]\u001f[sound:b.mp3]"))
+                    }
+                    "/models/77" -> addRow(arrayOf("Word\u001fMeaning\u001fAudio\u001fSentenceAudio"))
+                    "/notes/123/cards/2" -> {
+                        check(cloze)
+                        addRow(arrayOf("<b>[...]</b> &amp; text", "secret"))
+                    }
                     else -> error("Unexpected path $uri")
                 }
             }
@@ -112,8 +137,18 @@ class AndroidTest {
         runBlocking {
             val repo = AnkiRepository(context)
             val card = repo.nextCard(repo.listDecks().single().id)!!
-            assertEquals("語", card.frontHtml)
-            assertEquals("word", card.backHtml)
+            assertEquals("語", card.frontText)
+            assertEquals("word", card.backText)
+            assertEquals("a.mp3", card.frontAudioPath)
+            assertEquals("b.mp3", card.backAudioPath)
+            context.getSharedPreferences("display_prefs", 0).edit().putBoolean("reverse_mode", true).apply()
+            provider.cloze = true
+            val reversed = repo.nextCard(42)!!
+            assertEquals("word", reversed.frontText)
+            assertEquals("[...] & text", reversed.backText)
+            assertEquals("b.mp3", reversed.frontAudioPath)
+            assertEquals("a.mp3", reversed.backAudioPath)
+            assertEquals("語", card.frontText)
             assertFalse(repo.answer(card, 3, 900))
             assertEquals(1, provider.writes)
         }

@@ -4,6 +4,7 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import com.alcyon.glyphanki.audio.MediaDirectory
@@ -20,6 +21,7 @@ class MediaDirectoryTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val reads = mutableListOf<String>()
     private val storage = "com.android.externalstorage.documents"
+    private var loading = false
     private val provider = object : ContentProvider() {
         override fun onCreate() = true
         override fun getType(uri: Uri): String? = Document.MIME_TYPE_DIR
@@ -37,13 +39,16 @@ class MediaDirectoryTest {
                 when (id) {
                     "primary:custom/collection.media" -> throw IllegalArgumentException("Child not found")
                     "primary:Anki/collection.media" -> addRow(arrayOf(Document.MIME_TYPE_DIR))
-                    "primary:Anki/collection.media/A 猫.mp3", "primary:custom/猫.mp3" -> addRow(arrayOf("audio/mpeg"))
+                    "primary:Anki/collection.media/A 猫.mp3", "primary:custom/猫.mp3",
+                    "primary:custom/A B.mp3", "primary:custom/A%20B.mp3" -> addRow(arrayOf("audio/mpeg"))
                 }
             } else {
                 when (id) {
+                    "large" -> repeat(700) { addRow(arrayOf("id-$it", "$it.mp3", "audio/mpeg")) }
                     "root" -> {
                         addRow(arrayOf("wrong", "猫.mp3", "audio/mpeg"))
-                        addRow(arrayOf("nested", "collection.media", Document.MIME_TYPE_DIR))
+                        if (loading) setExtras(Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, true) })
+                        else addRow(arrayOf("nested", "collection.media", Document.MIME_TYPE_DIR))
                     }
                     "nested" -> {
                         addRow(arrayOf("correct", "猫.mp3", "audio/mpeg"))
@@ -76,6 +81,35 @@ class MediaDirectoryTest {
         assertNotNull(media.find("猫.mp3"))
         assertNull(media.find("absent.mp3"))
         assertEquals(1, reads.count { it.endsWith("/collection.media") })
+    }
+
+    @Test fun cachedDecodedNameCannotOverrideALiteralFilename() {
+        val media = directory(storage, "primary:custom")
+        val plain = media.find("A B.mp3")
+        val literal = media.find("A%20B.mp3")
+        assertNotNull(plain)
+        assertEquals("primary:custom/A%20B.mp3", DocumentsContract.getDocumentId(literal!!))
+        assertNotEquals(plain, literal)
+    }
+
+    @Test fun replayOfAnEarlyMatchDoesNotRescanLargeCollections() {
+        val media = directory("test.documents", "large")
+        val first = media.find("0.mp3")
+        assertEquals("id-0", DocumentsContract.getDocumentId(first!!))
+        assertEquals(first, media.find("0.mp3"))
+        assertEquals(listOf("large"), reads)
+    }
+
+    @Test fun interruptedDiscoveryNeverCachesFilesFromTheParent() {
+        val media = directory("test.documents", "root")
+        var rows = 0
+        assertNull(media.find("猫.mp3") { ++rows < 2 })
+        assertEquals(2, rows)
+        loading = true
+        assertNull(media.find("猫.mp3"))
+        loading = false
+        assertEquals("correct", DocumentsContract.getDocumentId(media.find("猫.mp3")!!))
+        assertEquals(listOf("root", "root", "root", "nested"), reads)
     }
 
     @Test fun opaqueDocumentIdsUseOneListingPerFolderAndPreferNestedCollection() {

@@ -22,7 +22,7 @@ class VolumeKeys(private val press: (Input) -> Unit = { ReviewForegroundService.
     private val held = mutableMapOf<Int, Long>()
     private val completed = mutableMapOf<Int, Long>()
 
-    // Installed only while the black surface is visible. Never carry a grade across a focus change.
+    // Use the same gesture for every review. Never carry a grade across a focus change.
     internal var onBlackPress: (() -> Unit)? = null
     internal var onHold: (() -> Unit)? = null
         set(value) {
@@ -73,14 +73,16 @@ class VolumeKeys(private val press: (Input) -> Unit = { ReviewForegroundService.
         if (!capture) return false
         held[code] = down
         if (!event.isCanceled) {
-            when {
-                test != null -> test(key)
-                onHold != null -> {
-                    onBlackPress?.invoke()
-                    // Ignore overlapping buttons rather than revealing and grading in one gesture.
-                    pending = if (pending?.let { it.code != code } == true) null else Pending(code, down, state)
-                }
-                state.reviewing -> press(key)
+            if (test != null) {
+                test(key)
+            } else {
+                onBlackPress?.invoke()
+                // Defer all review actions until release. The same key may become a stop gesture.
+                // Ignore chords, but recover if Android dropped the previous key-up entirely.
+                val previous = pending
+                pending = if (previous != null && previous.code != code && down - previous.down <= HOLD_MS) {
+                    null
+                } else Pending(code, down, state)
             }
         }
         return true

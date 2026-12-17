@@ -12,8 +12,8 @@ android {
         applicationId = "com.alcyon.glyphanki"
         minSdk = 35
         targetSdk = 37
-        versionCode = 13
-        versionName = "1.9.1"
+        versionCode = 15
+        versionName = "1.10.1"
     }
     buildTypes {
         debug {

@@ -52,7 +52,7 @@ internal class KeyPractice : ViewModel() {
             },
             display = { card, back ->
                 state.update { it.copy(index = index, back = back,
-                    example = if (back) card.backHtml else card.frontHtml) }
+                    example = if (back) card.backText else card.frontText) }
             },
             saving = {},
             now = android.os.SystemClock::elapsedRealtime

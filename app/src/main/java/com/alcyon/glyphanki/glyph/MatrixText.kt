@@ -13,14 +13,16 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+internal const val MAX_LED_LEVEL = 4095
 internal const val THIN_TEXT = "thin_text"
 internal const val LATIN_DEFAULT = 10
 internal const val MIXED_DEFAULT = 12
+internal fun usesLatinSettings(text: String) = text.all { it.code < 0x3000 }
 
 /** Lay out a side once. Scrolling only moves the visible window by whole LEDs. */
 internal class MatrixText(text: String, size: Int, preferences: SharedPreferences) {
     private val thin = preferences.getBoolean(THIN_TEXT, true)
-    private val latin = text.all { it.code < 0x3000 }
+    private val latin = usesLatinSettings(text)
     private val suffix = if (latin) "ascii" else "bitmap"
     private val defaultSize = if (latin) LATIN_DEFAULT else MIXED_DEFAULT
     val delayMs = preferences.getInt("scroll_$suffix", if (latin) 24 else 30).coerceIn(10, 60).toLong()
@@ -35,9 +37,6 @@ internal class MatrixText(text: String, size: Int, preferences: SharedPreference
         isFakeBoldText = false
     }
     private val baseline = ((size - paint.fontMetrics.bottom - paint.fontMetrics.top) / 2f).roundToInt()
-    private val faces = listOf(Typeface.MONOSPACE, Typeface.SANS_SERIF,
-        Typeface.create("sans-serif-light", Typeface.NORMAL),
-        Typeface.create("sans-serif-thin", Typeface.NORMAL))
     private data class Run(val x: Int, val text: String, val face: Typeface)
     private val runs = mutableListOf<Run>()
     val width: Int
@@ -61,6 +60,9 @@ internal class MatrixText(text: String, size: Int, preferences: SharedPreference
         if (thin && !latin) {
             // Keep combining marks, emoji and surrogate pairs together. Only split at CJK glyphs.
             val boundaries = BreakIterator.getCharacterInstance(Locale.ROOT).apply { setText(text) }
+            val faces = listOf(Typeface.MONOSPACE, Typeface.SANS_SERIF,
+                Typeface.create("sans-serif-light", Typeface.NORMAL),
+                Typeface.create("sans-serif-thin", Typeface.NORMAL))
             val cache = mutableMapOf<String, Typeface>()
             val pixels = IntArray(size * size)
             var start = 0
@@ -71,7 +73,7 @@ internal class MatrixText(text: String, size: Int, preferences: SharedPreference
                     Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> {
                         if (start < index) append(text.substring(start, index), Typeface.MONOSPACE)
                         val glyph = text.substring(index, end)
-                        append(glyph, cache.getOrPut(glyph) { thinnest(glyph, pixels) })
+                        append(glyph, cache.getOrPut(glyph) { thinnest(glyph, pixels, faces) })
                         start = end
                     }
                     else -> Unit
@@ -87,7 +89,7 @@ internal class MatrixText(text: String, size: Int, preferences: SharedPreference
     }
 
     // Reuse the frame buffer and measure at the selected size. Ignore missing or blank glyphs.
-    private fun thinnest(glyph: String, pixels: IntArray): Typeface {
+    private fun thinnest(glyph: String, pixels: IntArray, faces: List<Typeface>): Typeface {
         val size = bitmap.width
         return faces.minBy { face ->
             paint.typeface = face
@@ -96,6 +98,19 @@ internal class MatrixText(text: String, size: Int, preferences: SharedPreference
             canvas.drawText(glyph, ((size - paint.measureText(glyph)) / 2).roundToInt().toFloat(), baseline.toFloat(), paint)
             bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
             pixels.count { it == Color.WHITE }.takeIf { it > 0 } ?: Int.MAX_VALUE
+        }
+    }
+
+    // The SDK accepts row-major 12-bit LEDs. Read the bitmap in bulk and composite onto black
+    // so the preview and the rear panel use the same coverage at antialiased edges.
+    fun levels(offset: Int, pixels: IntArray) {
+        val size = bitmap.width
+        require(pixels.size == size * size)
+        frame(offset).getPixels(pixels, 0, size, 0, 0, size, size)
+        for (i in pixels.indices) {
+            val color = pixels[i]
+            val intensity = (Color.red(color) + Color.green(color) + Color.blue(color)) / 3
+            pixels[i] = intensity * Color.alpha(color) * MAX_LED_LEVEL / (255 * 255)
         }
     }
 

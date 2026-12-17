@@ -81,6 +81,37 @@ class HomeTest {
         loop.idle()
     }
 
+    @Test fun customTextStaysInlineUntilStoppedAndRestoresTheDraft() {
+        decks()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val main = controller.get()
+            val start = main.findViewById<View>(R.id.startButton)
+            val field = main.findViewById<EditText>(R.id.customTextInput)
+            val send = main.findViewById<TextView>(R.id.sendCustomTextButton)
+            await { start.isShown }
+            field.setText("Hello!")
+            send.performClick()
+            assertEquals("Hello!", shadowOf(app).nextStartedService.getStringExtra("text"))
+            for (phase in listOf(Phase.CONNECTING, Phase.CUSTOM)) {
+                ReviewSessionState.update(ReviewStatus(phase, card = "Hello!"))
+                loop.idle()
+                assertTrue(start.isShown && !start.isEnabled)
+                assertTrue(send.isShown && send.isEnabled)
+                assertFalse(field.isEnabled)
+                assertEquals("Stop", send.text.toString())
+                assertFalse(main.findViewById<View>(R.id.stopButton).isShown)
+                assertFalse(main.findViewById<View>(R.id.sidePanel).isShown)
+            }
+            send.performClick()
+            assertNotNull(shadowOf(app).nextStoppedService)
+            state(Phase.IDLE)
+            assertTrue(start.isEnabled && field.isEnabled)
+            assertEquals("Hello!", field.text.toString())
+            assertEquals("Show on Glyph", send.text.toString())
+        }
+    }
+
     @Test fun countsFollowTheDeckAndNeverInventProgress() {
         decks()
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->

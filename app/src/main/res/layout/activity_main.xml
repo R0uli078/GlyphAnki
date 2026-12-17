@@ -144,6 +144,10 @@
                             android:layout_marginTop="8dp" android:text="@string/test"/>
                     </LinearLayout>
                 </LinearLayout>
+                <TextView android:id="@+id/holdHint" style="@style/HelpText"
+                    android:layout_marginBottom="10dp" android:text="@string/hold_hint"
+                    android:textColor="@color/nothing_fg_dim" android:textSize="13sp"
+                    android:visibility="gone" />
                 <LinearLayout android:id="@+id/sidePanel" android:layout_weight="1" android:orientation="vertical" android:padding="20dp"
                     android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/home_panel">
                     <TextView android:id="@+id/side" style="@style/HomeLabel" android:gravity="center"/>

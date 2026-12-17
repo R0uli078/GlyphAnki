@@ -25,6 +25,7 @@ data class ReviewStatus(
     val audioFailed: Boolean = false,
     val stopping: Boolean = false
 ) {
+    val showingText get() = phase == Phase.CONNECTING || phase == Phase.CUSTOM
     val running get() = phase != Phase.IDLE
     val capturesVolume get() = !stopping && (reviewing || phase == Phase.SAVING || phase == Phase.LOADING)
     val reviewing get() = phase == Phase.FRONT || phase == Phase.BACK

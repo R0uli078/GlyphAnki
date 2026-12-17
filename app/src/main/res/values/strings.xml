@@ -15,7 +15,7 @@
   <string name="connect">Grant AnkiDroid API</string>
   <string name="permissions">App permissions</string>
   <string name="refresh">Refresh decks</string>
-  <string name="connected">AnkiDroid API: configured</string>
+  <string name="connected">Database connected</string>
   <string name="custom_sent">Text sent to Glyph Matrix</string>
   <string name="front_help">Press either volume key to reveal the answer.</string>
   <string name="back_help">Volume up for Good · Volume down for Again</string>
@@ -43,10 +43,10 @@
   <string name="again">Again</string>
   <string name="good">Good</string>
   <string name="folder_error">Cannot open this folder</string>
-  <string name="folder_on">SAF: configured</string>
-  <string name="folder_off">SAF: not configured</string>
+  <string name="folder_on">Media folder connected</string>
+  <string name="folder_off">Media folder not selected</string>
   <string name="open_anki">Open AnkiDroid</string>
-  <string name="reverse">REVERSE MODE</string>
+  <string name="reverse">Reverse cards</string>
   <string name="text">TEXT</string>
   <string name="front_fields">Front Text Fields</string>
   <string name="back_fields">Back Text Fields</string>
@@ -55,7 +55,7 @@
   <string name="add">ADD</string>
   <string name="field_name">field name</string>
   <string name="audio">AUDIO</string>
-  <string name="folder">Grant media folder</string>
+  <string name="folder">Choose media folder</string>
   <string name="controls">CONTROLS</string>
   <string name="anki">ANKIDROID</string>
   <string name="display">DISPLAY</string>
@@ -64,7 +64,7 @@
   <string name="bitmap">Bitmap</string>
   <string name="speed">Scroll Speed (ms/pixel)</string>
   <string name="screen">Screen</string>
-  <string name="dim">Keep screen on (dim) during session</string>
+  <string name="dim">Keep screen on and dim during Glyph reviews</string>
   <string name="up">Move up</string>
   <string name="down">Move down</string>
   <string name="delete">Delete</string>
@@ -77,13 +77,22 @@
   <string name="key_up">Volume Up</string>
   <string name="key_down">Volume Down</string>
   <string name="done">Done</string>
-  <string name="anki_unconfigured">AnkiDroid API: not configured</string>
+  <string name="anki_unconfigured">Database access required</string>
   <string name="test_waiting">Waiting for a volume key…</string>
   <string name="test_missing">Still waiting. If you pressed a key, check whether another app is handling it.</string>
   <string name="test_result">Last action · %1$s · %2$s</string>
   <string name="test_card">Card %1$d / 2</string>
-  <string name="preview">Preview</string>
-  <string name="hide_preview">Hide preview</string>
+  <string name="preview">Live preview</string>
+  <string name="setup_tab">Setup</string>
+  <string name="fields_tab">Fields</string>
+  <string name="display_tab">Display</string>
+  <string name="folder_guide">For audio, select AnkiDroid/collection.media and tap “Use this folder”. If hidden, try the AnkiDroid folder. Audio is optional.</string>
+  <string name="folder_change">Change media folder</string>
+  <string name="audio_disabled">Audio is off. Turn it on to choose a media folder.</string>
+  <string name="field_order">The first matching field wins. Leave a text list empty to use the AnkiDroid template.</string>
+  <string name="display_defaults">Reset display</string>
+  <string name="display_reset">Font sizes, scroll speeds and thin text restored</string>
+  <string name="active_preview">Previewing on Glyph Matrix</string>
   <string name="sample">Sample text</string>
   <string name="sample_latin">GlyphAnki</string>
   <string name="sample_bitmap">日本語</string>
@@ -102,6 +111,8 @@
   <string name="move_up_field">Move %1$s up</string>
   <string name="move_down_field">Move %1$s down</string>
   <string name="delete_field">Remove %1$s</string>
+  <string name="field_removed">Removed %1$s</string>
+  <string name="undo">Undo</string>
   <string name="duplicate_field">This field is already listed</string>
   <string name="invalid_field">Enter a field name of 1–256 characters</string>
   <string name="size_latin">Latin font size</string>
@@ -116,7 +127,7 @@
   <string name="black_screen">Black screen</string>
   <string name="wake_hint">Tap to show controls\nHold + or − for 1.5 s to stop</string>
   <string name="wake">Show session controls</string>
-  <string name="in_app_keys">Volume keys work while this app is open. No accessibility access needed.</string>
+  <string name="in_app_keys">Press either volume key to reveal. Use + for Good or − for Again. Hold either key for 1.5 s to stop any review.</string>
   <string name="glyph_text">GLYPH TEXT</string>
   <string name="home_preview_hint">Type a message</string>
   <string name="front_side">QUESTION</string>
@@ -129,7 +140,7 @@
   <string name="manage_toys">Manage Glyph Toys</string>
   <string name="toys_unavailable">Open Glyph Toys in Nothing OS settings to add GlyphAnki.</string>
   <string name="toy_summary">Show an active GlyphAnki session on the Matrix.</string>
-  <string name="toy_help">Phone (3) · Add GlyphAnki to Glyph Toys. During a review, use the rear button to select it for priority over notifications. Keep the app open.</string>
+  <string name="toy_help">Add GlyphAnki to your Glyph Toys and select it with the rear button to give cards priority over notifications.</string>
   <string name="toy_selected">Glyph Toy active</string>
   <string name="both_detected">Both keys detected</string>
   <string name="try_other">Try the other volume key</string>
@@ -142,4 +153,5 @@
   <string name="selected_deck">Selected</string>
   <string name="deck_due">%1$d due</string>
   <string name="clear_search">Clear search</string>
+  <string name="hold_hint">Hold + or − for 1.5 s to stop</string>
 </resources>

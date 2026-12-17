@@ -13,7 +13,6 @@ import com.alcyon.glyphanki.glyph.GlyphUnavailable
 import com.alcyon.glyphanki.session.*
 import com.alcyon.glyphanki.prefs.MediaPreferences
 import kotlinx.coroutines.*
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class ReviewForegroundService : Service() {
@@ -24,8 +23,6 @@ class ReviewForegroundService : Service() {
 
         // UI and key callbacks run on the main thread in this process.
         private var active: ReviewForegroundService? = null
-        // The Nothing SDK is a singleton. Finish closing the previous binding before reopening it.
-        private val matrixLock = Mutex()
         internal val displayToken: Any? get() = active?.matrix?.displayToken
         fun press(key: Input) { active?.accept(key) }
         fun refreshDisplay() { active?.matrix?.refresh() }
@@ -83,7 +80,7 @@ class ReviewForegroundService : Service() {
         scope.launch {
             val result = try {
                 val deck = intent.getLongExtra(DECK, -1)
-                if (phone) session(deck, custom) else matrixLock.withLock { session(deck, custom) }
+                if (phone) session(deck, custom) else GlyphController.matrixLock.withLock { session(deck, custom) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: GlyphUnavailable) {
@@ -162,7 +159,7 @@ class ReviewForegroundService : Service() {
             glyph?.connect()
             if (custom != null) {
                 glyph?.display(custom)
-                publish(Phase.CUSTOM, R.string.custom_sent)
+                publish(Phase.CUSTOM, R.string.custom_sent, custom)
                 awaitCancellation()
             }
             val repo = AnkiRepository(applicationContext)
@@ -181,13 +178,11 @@ class ReviewForegroundService : Service() {
                     }
                 },
                 display = { card, back ->
-                    val text = withContext(Dispatchers.Default) {
-                        if (back) card.getBackText(applicationContext) else card.getFrontText(applicationContext)
-                    }
+                    val text = if (back) card.backText else card.frontText
                     if (text.isBlank()) throw EmptyCard()
                     glyph?.display(text)
                     visibleText = text
-                    clip = if (back) card.getBackAudio(applicationContext) else card.getFrontAudio(applicationContext)
+                    clip = if (back) card.backAudioPath else card.frontAudioPath
                     if (clip != null && tree != null && audio == null) audio = AudioPlayer(applicationContext, tree)
                 },
                 ready = { back ->

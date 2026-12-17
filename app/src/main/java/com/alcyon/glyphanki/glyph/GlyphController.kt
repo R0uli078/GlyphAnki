@@ -4,11 +4,10 @@ import android.content.ComponentName
 import android.content.Context
 import com.nothing.ketchum.Common
 import com.nothing.ketchum.Glyph
-import com.nothing.ketchum.GlyphMatrixFrame
 import com.nothing.ketchum.GlyphMatrixManager
-import com.nothing.ketchum.GlyphMatrixObject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -17,6 +16,11 @@ class GlyphUnavailable : Exception()
 
 /** The session owns the SDK binding. Exactly one job writes the current side. */
 class GlyphController(context: Context, private val scope: CoroutineScope) {
+    internal companion object {
+        // Nothing exposes a singleton binding shared by the review service and the settings preview.
+        val matrixLock = Mutex()
+    }
+
     private val app = context.applicationContext
     private val manager = GlyphMatrixManager.getInstance(app)
     private val prefs = app.getSharedPreferences("display_prefs", Context.MODE_PRIVATE)
@@ -33,38 +37,47 @@ class GlyphController(context: Context, private val scope: CoroutineScope) {
     private var disconnectTimeout: Job? = null
     private val size = Common.getDeviceMatrixLength()
 
-    suspend fun connect() {
-        if (size != 25 && size != 13) throw GlyphUnavailable()
-        val target = when {
-            Common.is23112() -> Glyph.DEVICE_23112
-            Common.is25111p() -> Glyph.DEVICE_25111p
-            else -> throw GlyphUnavailable()
-        }
-        try {
-            manager.init(object : GlyphMatrixManager.Callback {
-                override fun onServiceConnected(name: ComponentName) {
-                    if (closed) return
-                    disconnectTimeout?.cancel()
-                    registered = runCatching { manager.register(target) }.getOrDefault(false)
-                    if (!registered) {
-                        scope.launch { throw GlyphUnavailable() }
-                        return
-                    }
-                    connection.value = Any()
-                    refresh()
-                }
+    private class Binding : GlyphMatrixManager.Callback {
+        var owner: GlyphController? = null
+        override fun onServiceConnected(name: ComponentName) { owner?.connected() }
+        override fun onServiceDisconnected(name: ComponentName) { owner?.disconnected() }
+    }
 
-                override fun onServiceDisconnected(name: ComponentName) {
-                    if (closed) return
-                    connection.value = null
-                    // Android may reconnect the existing binding after the vendor service restarts.
-                    disconnectTimeout?.cancel()
-                    disconnectTimeout = scope.launch {
-                        delay(5000)
-                        if (!closed && connection.value == null) throw GlyphUnavailable()
-                    }
-                }
-            })
+    private val binding = Binding()
+    private val target = when {
+        Common.is23112() -> Glyph.DEVICE_23112
+        Common.is25111p() -> Glyph.DEVICE_25111p
+        else -> null
+    }
+
+    private fun connected() {
+        if (closed) return
+        disconnectTimeout?.cancel()
+        registered = runCatching { manager.register(requireNotNull(target)) }.getOrDefault(false)
+        if (!registered) {
+            scope.launch { throw GlyphUnavailable() }
+            return
+        }
+        connection.value = Any()
+        refresh()
+    }
+
+    private fun disconnected() {
+        if (closed) return
+        connection.value = null
+        // Android may reconnect the existing binding after the vendor service restarts.
+        disconnectTimeout?.cancel()
+        disconnectTimeout = scope.launch {
+            delay(5000)
+            if (!closed && connection.value == null) throw GlyphUnavailable()
+        }
+    }
+
+    suspend fun connect() {
+        if ((size != 25 && size != 13) || target == null) throw GlyphUnavailable()
+        try {
+            binding.owner = this
+            manager.init(binding)
             withTimeoutOrNull(5000) { connection.filterNotNull().first() } ?: throw GlyphUnavailable()
             selection = scope.launch {
                 GlyphToyService.selected.collect { refresh() }
@@ -97,31 +110,29 @@ class GlyphController(context: Context, private val scope: CoroutineScope) {
     suspend fun display(text: String) {
         renderer?.cancelAndJoin()
         redraw.tryReceive()
-        val line = withContext(Dispatchers.Default) { MatrixText(text, size, prefs) }
-        fun render(offset: Int): IntArray {
-            try {
-                val image = GlyphMatrixObject.Builder().setImageSource(line.frame(offset))
-                    .setScale(100).setOrientation(0).setPosition(0, 0).setBrightness(255).build()
-                return GlyphMatrixFrame.Builder().addTop(image).build(app).render()
-            } catch (_: Exception) {
-                throw GlyphUnavailable()
-            }
+        // One buffer per side. The synchronous SDK call copies the frame before returning.
+        val pixels = IntArray(size * size)
+        val line = withContext(Dispatchers.Default) {
+            val line = MatrixText(text, size, prefs)
+            line.levels(0, pixels)
+            send(pixels)
+            line
         }
-        val first = withContext(Dispatchers.Default) { render(0).also { send(it) } }
         renderer = scope.launch(Dispatchers.Default) {
             if (line.width <= size) {
                 // An alert can replace the app layer without changing window focus. Reuse
                 // the cached pixels, with immediate updates on focus or Toy selection.
                 while (isActive) {
                     withTimeoutOrNull(2000) { redraw.receive() }
-                    send(first)
+                    send(pixels)
                 }
             } else {
                 while (isActive) {
                     delay(350)
                     for (offset in 1..line.period) {
                         delay(line.delayMs)
-                        send(render(offset))
+                        line.levels(offset, pixels)
+                        send(pixels)
                     }
                 }
             }
@@ -130,6 +141,8 @@ class GlyphController(context: Context, private val scope: CoroutineScope) {
 
     suspend fun close() {
         closed = true
+        // The SDK singleton retains its last callback after unInit. Detach the review scope.
+        binding.owner = null
         disconnectTimeout?.cancel()
         selection?.cancelAndJoin()
         renderer?.cancelAndJoin()

@@ -34,8 +34,9 @@ class AudioPlayer(private val context: Context, tree: Uri) {
             stopPlayer()
             if (path.isNullOrBlank()) return@post
             try {
-                val uri = directory.find(path) ?: return@post failed()
+                val uri = directory.find(path) { token == generation }
                 if (token != generation) return@post
+                if (uri == null) return@post failed()
                 val current = MediaPlayer()
                 player = current
                 current.setAudioAttributes(attributes)

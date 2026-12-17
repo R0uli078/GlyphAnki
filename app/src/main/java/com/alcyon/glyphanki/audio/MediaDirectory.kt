@@ -10,7 +10,7 @@ import java.io.FileNotFoundException
 /** Confined to the audio worker. Only resolve immediate children of the granted media folder. */
 internal class MediaDirectory(private val resolver: ContentResolver, val tree: Uri) {
     private val root = DocumentsContract.getTreeDocumentId(tree)
-    private val files = LruCache<String, Uri>(512)
+    private var files = LruCache<String, String>(512)
     private val local = tree.authority == "com.android.externalstorage.documents"
     private val localFolder by lazy {
         if (root.substringAfterLast('/').substringAfterLast(':').equals(MEDIA, true)) root
@@ -18,54 +18,63 @@ internal class MediaDirectory(private val resolver: ContentResolver, val tree: U
     }
     private var providerFolder: String? = null
 
-    fun find(path: String): Uri? {
+    fun find(path: String, isCurrent: () -> Boolean = { true }): Uri? {
         val names = listOf(path, Uri.decode(path)).distinct().filter { name ->
             name.isNotBlank() && name != "." && name != ".." &&
                 name.none { it == '/' || it == '\\' || it.isISOControl() }
         }
         if (names.isEmpty()) return null
-        names.firstNotNullOfOrNull(files::get)?.let { return it }
-        if (local) {
+        files[path]?.let { return document(it) }
+        val match = if (local) {
             // ExternalStorageProvider has path IDs. Never enumerate a local collection.
-            for (name in names) {
+            names.firstNotNullOfOrNull { name ->
+                if (!isCurrent()) return null
                 val id = childId(localFolder, name)
                 val type = typeOf(id)
-                if (type != null && type != Document.MIME_TYPE_DIR) {
-                    return document(id).also { files.put(name, it) }
-                }
+                id.takeIf { type != null && type != Document.MIME_TYPE_DIR }
             }
-            return null
-        }
-
-        // Other providers have opaque IDs. Query names and IDs together, never once per file.
-        val parent = providerFolder ?: root
-        val scan = scan(parent, names)
-        providerFolder = scan.mediaFolder ?: parent
-        if (scan.mediaFolder == null) return scan.match
-        files.evictAll()
-        return scan(scan.mediaFolder, names).match
+        } else findProviderId(names, isCurrent)
+        if (match == null) return null
+        // Keep the requested clip hot even if a large listing evicted its early rows.
+        // An encoded name may be a literal filename, so cache its own resolution.
+        files.put(path, match)
+        return document(match)
     }
 
-    private data class Scan(val mediaFolder: String?, val match: Uri?)
+    private fun findProviderId(names: List<String>, isCurrent: () -> Boolean): String? {
+        val parent = providerFolder ?: root
+        val scan = scan(parent, names, isCurrent) ?: return null
+        providerFolder = scan.mediaFolder ?: parent
+        if (scan.mediaFolder == null) return scan.match
+        return scan(scan.mediaFolder, names, isCurrent)?.match
+    }
 
-    private fun scan(parent: String, names: List<String>): Scan {
+    private data class Scan(val mediaFolder: String?, val match: String?)
+
+    private fun scan(parent: String, names: List<String>, isCurrent: () -> Boolean): Scan? {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
         val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE)
-        val matches = mutableMapOf<String, Uri>()
-        resolver.query(children, columns, null, null, null)?.use { cursor ->
+        // Don't expose root files if discovery is interrupted before collection.media.
+        val discovering = providerFolder == null
+        val index = if (discovering) LruCache<String, String>(files.maxSize()) else files
+        val matches = mutableMapOf<String, String>()
+        val listing = resolver.query(children, columns, null, null, null) ?: return null
+        listing.use { cursor ->
             while (cursor.moveToNext()) {
+                if (!isCurrent()) return null
                 val name = cursor.getString(1) ?: continue
                 val id = cursor.getString(0) ?: continue
                 if (cursor.getString(2) == Document.MIME_TYPE_DIR) {
-                    if (parent == root && name.equals(MEDIA, true)) return Scan(id, null)
+                    if (discovering && name.equals(MEDIA, true)) return Scan(id, null)
                     continue
                 }
-                val uri = document(id)
-                files.put(name, uri)
-                if (name in names) matches[name] = uri
-                if (parent != root && name == names.first()) break
+                index.put(name, id)
+                if (name in names) matches[name] = id
+                if (!discovering && name == names.first()) break
             }
+            if (discovering && cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING)) return null
         }
+        files = index
         return Scan(null, names.firstNotNullOfOrNull(matches::get))
     }
 

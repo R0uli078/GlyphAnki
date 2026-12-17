@@ -9,9 +9,9 @@ import org.junit.Test
 class CardTest {
     @Test fun fieldsHonorPriorityAndIgnoreBlankValues() {
         val fields = Fields(listOf("Word", "Front", "Expression"), listOf("", "front", "語"))
-        assertEquals("語", fields.first(listOf("word", "expression", "Front")))
-        assertNull(fields.first(listOf("Missing")))
-        assertNull(Fields(listOf("Word"), emptyList()).first(listOf("Word")))
+        assertEquals("語", fields.firstText(listOf("word", "expression", "Front")))
+        assertNull(fields.firstText(listOf("Missing")))
+        assertNull(Fields(listOf("Word"), emptyList()).firstText(listOf("Word")))
     }
 
     @Test fun extractOnlyAudioFileNames() {
@@ -37,7 +37,7 @@ class CardTest {
             listOf("Word", "Front", "Expression", "Audio", "WordAudio"),
             listOf("<div>&nbsp;<br>\u200B</div>", "[sound:only.mp3]", "<b>猫</b>", "n/a", "[sound:猫.ogg]")
         )
-        assertEquals("<b>猫</b>", fields.first(listOf("Word", "Front", "Expression")))
+        assertEquals("猫", fields.firstText(listOf("Word", "Front", "Expression")))
         assertEquals("猫.ogg", fields.audio(listOf("Audio", "WordAudio")))
         assertNull(audioFile("<audio src='https://invalid.example/song.mp3'>"))
         assertNull(audioFile("photo.jpg"))
@@ -46,12 +46,18 @@ class CardTest {
     @Test fun definitionSkipsFieldsThatOnlyContainLabels() {
         val fields = Fields(listOf("Glossary", "Meaning"),
             listOf("<span data-sc-content='pos'>noun</span>", "ice cream"))
-        assertEquals("ice cream", fields.first(listOf("Glossary", "Meaning"), definition = true))
+        assertEquals("ice cream", fields.firstText(listOf("Glossary", "Meaning"), definition = true))
     }
 
     @Test fun unrenderedClozeCannotLeakAnswersFromMappedFields() {
         val fields = Fields(listOf("Word", "Other"), listOf("{{c2::秘密::hint}}", "another answer"))
-        assertNull(fields.first(listOf("Word", "Other")))
+        assertNull(fields.firstText(listOf("Word", "Other")))
+    }
+
+    @Test fun preserveLiteralMarkupAndDeferEncodedClozeToTheTemplate() {
+        val fields = Fields(listOf("Word", "Question"), listOf("&lt;tag&gt;", "&#123;&#123;c1::answer}}"))
+        assertEquals("<tag>", fields.firstText(listOf("Word")))
+        assertNull(fields.firstText(listOf("Question", "Word")))
     }
 
     @Test fun keepMathSpacingAndHiddenTextOutOfAnswers() {

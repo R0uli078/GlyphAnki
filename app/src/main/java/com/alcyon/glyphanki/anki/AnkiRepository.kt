@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import androidx.core.net.toUri
 import com.alcyon.glyphanki.prefs.FieldPreferences
+import com.alcyon.glyphanki.parser.HtmlParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -14,6 +15,7 @@ class AnkiRepository(context: Context) {
     private val resolver = context.contentResolver
     private val base = "content://${requireNotNull(AnkiAccessManager(context).packageName)}.flashcards"
     private val prefs = FieldPreferences(context)
+    private val display = context.getSharedPreferences("display_prefs", Context.MODE_PRIVATE)
     private val models = mutableMapOf<Long, List<String>>()
 
     private fun query(path: String, vararg columns: String, deck: Long? = null): Cursor =
@@ -56,21 +58,26 @@ class AnkiRepository(context: Context) {
             }
         }
         val fields = Fields(names, values)
-        var front = fields.first(prefs.getFrontFields())
-        var back = fields.first(prefs.getBackFields(), definition = true)
+        var front = fields.firstText(prefs.getFrontFields())
+        var back = fields.firstText(prefs.getBackFields(), definition = true)
         // Respect reversed templates and cloze cards when there is no explicit mapping.
         if (front == null || back == null) {
             query("notes/$note/cards/$ord", "question_simple", "answer_pure").use {
                 check(it.moveToFirst())
-                front = front ?: it.getString(0)
-                back = back ?: it.getString(1)
+                front = front ?: HtmlParser.extractTextFromHtml(it.getString(0).orEmpty())
+                back = back ?: HtmlParser.extractDefinitionSummary(it.getString(1).orEmpty())
             }
         }
-        AnkiCard(
-            note, ord, front.orEmpty(), back.orEmpty(),
-            fields.audio(prefs.getFrontAudioFields()),
-            fields.audio(prefs.getBackAudioFields())
-        )
+        val question = front.orEmpty()
+        val answer = back.orEmpty()
+        val frontAudio = fields.audio(prefs.getFrontAudioFields())
+        val backAudio = fields.audio(prefs.getBackAudioFields())
+        // Freeze both sides together. A preference change must never reverse audio independently.
+        if (display.getBoolean("reverse_mode", false)) {
+            AnkiCard(note, ord, answer, question, backAudio, frontAudio)
+        } else {
+            AnkiCard(note, ord, question, answer, frontAudio, backAudio)
+        }
     }
 
     // An ambiguous failure might already have committed. Never retry a write automatically.

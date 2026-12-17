@@ -75,6 +75,15 @@ class BlackKeyTest {
         assertTrue(taps.isEmpty())
     }
 
+    @Test fun orphanedDownDoesNotSwallowTheOppositeStopOrGradeOnALateRelease() {
+        send(10)
+        send(3010, code = KEYCODE_VOLUME_DOWN)
+        send(10, 3100) // The orphaned release arrives during the new gesture.
+        send(3010, 1540, KEYCODE_VOLUME_DOWN)
+        assertEquals(1, stops)
+        assertTrue(taps.isEmpty())
+    }
+
     @Test fun missingReleaseDoesNotBlockLaterTapsOrLeaveKeysCapturedAfterStop() {
         send(20)
         keys.cancelPending()

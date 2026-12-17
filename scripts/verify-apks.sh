@@ -55,3 +55,29 @@ for variant in candidate release; do
     grep -Fxq 'assets/fonts/UDDigiKyokashoN-R.ttf' <<<"$entries"
     grep -Fxq 'assets/fonts/Ndot-57.otf' <<<"$entries"
 done
+
+# Optional distribution check. A CI candidate may use a different local key.
+if (( $# > 0 )); then
+    signed=$1
+    expected_signer="db69fa21d89c63f8cc61eeb8160f964ff0953203f2e277dfe4c2a569a215fb45"
+    signer=$("$tools/apksigner" verify --print-certs "$signed" | awk '/certificate SHA-256 digest:/ {print $NF}')
+    if [[ "$signer" != "$expected_signer" ]]; then
+        echo "Unexpected signing certificate. This APK cannot update v1.9.1." >&2
+        exit 1
+    fi
+    "$tools/zipalign" -c -P 16 4 "$signed"
+    # APK Signature Schemes v2 and v3 store signatures outside ZIP entries.
+    python3 - app/build/outputs/apk/release/app-release-unsigned.apk "$signed" <<'PY'
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as original, zipfile.ZipFile(sys.argv[2]) as signed:
+    entries = original.namelist()
+    if sorted(entries) != sorted(signed.namelist()) or len(entries) != len(set(entries)):
+        sys.exit("Unexpected or duplicate files in signed release")
+    for entry in entries:
+        if original.read(entry) != signed.read(entry):
+            sys.exit(f"Changed release content in {entry}")
+    print(f"Verified the update certificate and all {len(entries)} release entries")
+PY
+fi

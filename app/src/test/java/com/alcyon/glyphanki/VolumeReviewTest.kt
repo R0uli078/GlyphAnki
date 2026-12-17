@@ -116,6 +116,45 @@ class VolumeReviewTest {
         assertEquals(RuntimeEnvironment.getApplication().getString(R.string.grade_failed), state.message)
     }
 
+    @Test fun visiblePhoneReviewHoldsStopWithoutGradingOrRevealing() {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.ichi2.anki" })
+        ShadowContentResolver.registerProviderInternal("com.ichi2.anki.flashcards", cards)
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { activity ->
+            val main = activity.get()
+            ReviewForegroundService.start(app, 42L, phone = true)
+            val service = Robolectric.buildService(ReviewForegroundService::class.java, shadowOf(app).nextStartedService)
+            service.create().startCommand(0, 1)
+            fun key(time: Long, elapsed: Long, code: Int) {
+                val event = KeyEvent(time, time + elapsed, if (elapsed == 0L) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, code, 0)
+                assertTrue(main.window.callback.dispatchKeyEvent(event))
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            try {
+                settle { ReviewSessionState.status.value.phase == Phase.FRONT }
+                assertFalse(main.findViewById<View>(R.id.curtain).isShown)
+                key(100, 0, KeyEvent.KEYCODE_VOLUME_UP)
+                key(100, 1200, KeyEvent.KEYCODE_VOLUME_UP)
+                assertEquals(Phase.FRONT, ReviewSessionState.status.value.phase)
+                key(1500, 0, KeyEvent.KEYCODE_VOLUME_UP)
+                key(1500, 60, KeyEvent.KEYCODE_VOLUME_UP)
+                settle { ReviewSessionState.status.value.phase == Phase.BACK }
+                key(1800, 0, KeyEvent.KEYCODE_VOLUME_DOWN)
+                main.onWindowFocusChanged(false)
+                main.onWindowFocusChanged(true)
+                key(1800, 55, KeyEvent.KEYCODE_VOLUME_DOWN)
+                key(2000, 0, KeyEvent.KEYCODE_VOLUME_DOWN)
+                assertEquals(Phase.BACK, ReviewSessionState.status.value.phase)
+                key(2000, 1500, KeyEvent.KEYCODE_VOLUME_DOWN)
+                settle { shadowOf(service.get()).isStoppedBySelf }
+                assertTrue(grades.isEmpty())
+            } finally {
+                service.destroy()
+                ReviewSessionState.update(ReviewStatus())
+            }
+        }
+    }
+
     @Test fun volumeKeysRevealGradeAndAdvanceThroughTheServiceExactlyOnce() {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.ichi2.anki" })
@@ -213,7 +252,49 @@ class VolumeReviewTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun notificationRecoveryAndToySelectionNeverSubmitAGrade() = runBlackScreen(false, true)
 
-    private fun runBlackScreen(stopOnBack: Boolean, checkPriority: Boolean = false) {
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun visibleMatrixReviewStopsOnHold() = runBlackScreen(true, black = false)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun settingsSendEditsAndSizeChangesThenReleaseTheMatrix() {
+        val app = RuntimeEnvironment.getApplication()
+        val matrix = MatrixService()
+        ShadowBuild.setModel(Glyph.DEVICE_23112)
+        ReflectionHelpers.setStaticField(GlyphMatrixManager::class.java, "mInstance", null)
+        shadowOf(app).setComponentNameAndServiceForBindService(
+            ComponentName("com.nothing.thirdparty", "com.nothing.thirdparty.GlyphService"), matrix
+        )
+        app.getSharedPreferences("display_prefs", 0).edit().putFloat("font_ascii", 17f).apply()
+        try {
+            Robolectric.buildActivity(SettingsActivity::class.java).setup().use {
+                val settings = it.get()
+                settings.findViewById<View>(R.id.displayTab).performClick()
+                val input = settings.findViewById<android.widget.EditText>(R.id.sampleText)
+                input.setText("A")
+                val show = settings.findViewById<TextView>(R.id.showSample)
+                show.performClick()
+                settle { matrix.frames.isNotEmpty() }
+                val first = matrix.frames.last()
+                assertEquals("Stop", show.text.toString())
+                input.setText("B")
+                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+                settle { !first.contentEquals(matrix.frames.last()) }
+                val second = matrix.frames.last()
+                settings.findViewById<View>(R.id.displayDefaults).performClick()
+                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+                settle { !second.contentEquals(matrix.frames.last()) }
+                settings.findViewById<View>(R.id.fieldsTab).performClick()
+                settle { matrix.closed }
+                assertFalse(ReviewSessionState.status.value.running)
+                assertTrue(grades.isEmpty())
+                assertEquals("Show on Glyph", show.text.toString())
+            }
+        } finally {
+            ReflectionHelpers.setStaticField(GlyphMatrixManager::class.java, "mInstance", null)
+        }
+    }
+
+    private fun runBlackScreen(stopOnBack: Boolean, checkPriority: Boolean = false, black: Boolean = true) {
         val app = RuntimeEnvironment.getApplication()
         val matrix = MatrixService()
         ShadowBuild.setModel(Glyph.DEVICE_23112)
@@ -229,18 +310,18 @@ class VolumeReviewTest {
             val cover = main.findViewById<View>(R.id.curtain)
             val start = main.findViewById<View>(R.id.startButton)
             settle { start.isShown }
-            main.findViewById<Switch>(R.id.blackSwitch).isChecked = true
+            main.findViewById<Switch>(R.id.blackSwitch).isChecked = black
             start.performClick()
             val service = Robolectric.buildService(ReviewForegroundService::class.java, shadowOf(app).nextStartedService)
             service.create().startCommand(0, 1)
             fun press(time: Long, code: Int) {
-                assertTrue(cover.isShown)
+                assertEquals(black, cover.isShown)
                 for (event in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
                     assertTrue(main.window.decorView.dispatchKeyEventPreIme(KeyEvent(time, time, event, code, 0)))
                 }
             }
             try {
-                settle { ReviewSessionState.status.value.card == "one" && cover.isShown && matrix.frames.isNotEmpty() }
+                settle { ReviewSessionState.status.value.card == "one" && cover.isShown == black && matrix.frames.isNotEmpty() }
                 if (checkPriority) {
                     val question = matrix.frames.last()
                     // A heads-up alert may replace a static frame without taking window focus.
@@ -316,7 +397,7 @@ class VolumeReviewTest {
                     main.onWindowFocusChanged(false)
                     activity.pause().resume()
                     main.onWindowFocusChanged(true)
-                    assertTrue(cover.isShown)
+                    assertEquals(black, cover.isShown)
                     val key = KeyEvent.KEYCODE_VOLUME_UP
                     assertTrue(main.window.decorView.dispatchKeyEventPreIme(KeyEvent(1400, 1400, KeyEvent.ACTION_DOWN, key, 0)))
                     assertTrue(main.window.callback.dispatchKeyEvent(KeyEvent(1400, 2900, KeyEvent.ACTION_DOWN, key, 12)))

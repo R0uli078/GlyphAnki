@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="44dp"
+    android:minHeight="48dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:paddingStart="8dp"
@@ -15,32 +15,32 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:textColor="#FFFFFF"
-        android:textSize="13sp"
+        android:textSize="15sp"
         android:includeFontPadding="false"/>
 
     <ImageButton
         android:id="@+id/btnUp"
-        android:layout_width="20dp"
-        android:layout_height="40dp"
-        android:background="@android:color/transparent"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
         android:padding="0dp"
         android:src="@drawable/ic_chevron_up"
         android:contentDescription="@string/up"/>
 
     <ImageButton
         android:id="@+id/btnDown"
-        android:layout_width="20dp"
-        android:layout_height="40dp"
-        android:background="@android:color/transparent"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
         android:padding="0dp"
         android:src="@drawable/ic_chevron_down"
         android:contentDescription="@string/down"/>
 
     <ImageButton
         android:id="@+id/btnDelete"
-        android:layout_width="20dp"
-        android:layout_height="40dp"
-        android:background="@android:color/transparent"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
         android:padding="0dp"
         android:src="@drawable/ic_trash"
         android:contentDescription="@string/delete"/>

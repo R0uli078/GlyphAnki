@@ -152,10 +152,10 @@ class MainActivity : ComponentActivity() {
         }
         ui.customTextInput.doAfterTextChanged {
             updatePreview()
-            ui.sendCustomTextButton.setText(if (it.isNullOrBlank()) R.string.test else R.string.send)
+            updateTextButton(ReviewSessionState.status.value)
         }
         ui.sendCustomTextButton.setOnClickListener {
-            start(text = sample())
+            if (ReviewSessionState.status.value.showingText) stopSession() else start(text = sample())
         }
         ui.stopButton.setOnClickListener { stopSession() }
         ui.replay.setOnClickListener { ReviewForegroundService.replay() }
@@ -180,15 +180,18 @@ class MainActivity : ComponentActivity() {
                         selected && state.running && !state.phoneOnly
                     }.collect { ui.toyStatus.isVisible = it }
                 }
+                var homeLoaded = false
                 ReviewSessionState.status.collect { state ->
                     render(state)
-                    if (!state.running) {
+                    val home = !state.running || state.showingText
+                    if (home && !homeLoaded) {
                         loadDecks()
                         updatePreview()
-                    } else {
+                    } else if (!home) {
                         preview?.cancel()
                         refresh?.cancel()
                     }
+                    homeLoaded = home
                 }
             }
         }
@@ -221,9 +224,21 @@ class MainActivity : ComponentActivity() {
 
     private fun sample() = ui.customTextInput.text.toString().trim().ifBlank { getString(R.string.title) }
 
+    private fun updateTextButton(state: ReviewStatus) = with(ui) {
+        sendCustomTextButton.setText(when {
+            state.showingText -> R.string.stop
+            customTextInput.text.isNullOrBlank() -> R.string.test
+            else -> R.string.send
+        })
+        sendCustomTextButton.setTextColor(getColor(if (state.showingText) R.color.due_learn else R.color.white))
+        sendCustomTextButton.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            if (state.showingText) R.drawable.ic_stop else 0, 0, 0, 0)
+    }
+
     private fun updatePreview() {
         preview?.cancel()
-        if (ReviewSessionState.status.value.running) return
+        val state = ReviewSessionState.status.value
+        if (state.running && !state.showingText) return
         val text = sample()
         val size = ui.homePreview.size
         preview = lifecycleScope.launch {
@@ -234,8 +249,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private val holdToStop: () -> Unit = {
-        if (ui.curtain.isVisible) {
-            ui.curtain.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (ReviewSessionState.status.value.capturesVolume) {
+            ui.root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             stopSession()
         }
     }
@@ -245,16 +260,21 @@ class MainActivity : ComponentActivity() {
         ReviewForegroundService.stop(this)
     }
 
+    private fun focusReview() {
+        // Keep pre-IME events routed through ReviewRoot after the home input loses focus.
+        if (ui.curtain.isVisible || !ReviewSessionState.status.value.capturesVolume) return
+        if (!ui.root.hasFocus()) {
+            ui.root.isFocusableInTouchMode = true
+            ui.root.requestFocus()
+        }
+    }
+
     private fun focusBlackScreen() {
         window.captureReviewKeys()
         ui.curtain.isFocusableInTouchMode = true
         ui.curtain.requestFocus()
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars.hide(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-        if (VolumeKeys.shared.onHold !== holdToStop) {
-            VolumeKeys.shared.onHold = holdToStop
-            VolumeKeys.shared.onBlackPress = { sessionDisplay.black?.received() }
-        }
     }
 
     private fun releaseHold() {
@@ -266,6 +286,7 @@ class MainActivity : ComponentActivity() {
 
     private fun setBlack(enabled: Boolean) {
         if (ui.curtain.isVisible == enabled) return
+        VolumeKeys.shared.cancelPending()
         wakeOnBack.isEnabled = enabled
         ui.curtain.isVisible = enabled
         ui.surface.visibility = if (enabled) View.INVISIBLE else View.VISIBLE
@@ -274,7 +295,6 @@ class MainActivity : ComponentActivity() {
             focusBlackScreen()
         } else {
             sessionDisplay.black = null
-            releaseHold()
             bars.show(WindowInsetsCompat.Type.systemBars())
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
             ui.page.scrollTo(0, 0)
@@ -294,13 +314,13 @@ class MainActivity : ComponentActivity() {
         if (!::ui.isInitialized) return
         if (hasFocus && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             window.captureReviewKeys()
+            focusReview()
             ReviewForegroundService.refreshDisplay()
         }
-        if (!ui.curtain.isVisible) return
         if (!hasFocus) {
             sessionDisplay.black?.lostFocus()
             VolumeKeys.shared.cancelPending()
-        } else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+        } else if (ui.curtain.isVisible && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             focusBlackScreen()
             updateBrightness(ReviewSessionState.status.value)
         }
@@ -308,6 +328,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        VolumeKeys.shared.onHold = holdToStop
+        VolumeKeys.shared.onBlackPress = { sessionDisplay.black?.received() }
         window.captureReviewKeys()
         ReviewForegroundService.refreshDisplay()
         val current = ReviewSessionState.status.value
@@ -317,12 +339,13 @@ class MainActivity : ComponentActivity() {
             darkenOnReady = false
             setBlack(true)
         }
+        focusReview()
         updateBrightness(current)
     }
 
     override fun onPause() {
         // A temporary dialog may pause the activity without hiding the window.
-        VolumeKeys.shared.cancelPending()
+        releaseHold()
         super.onPause()
     }
 
@@ -458,7 +481,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun render(state: ReviewStatus) = with(ui) {
-        if (state.running) {
+        val home = !state.running || state.showingText
+        if (!home) {
             sessionDisplay.search = null
             hideDeckPicker()
         }
@@ -478,17 +502,27 @@ class MainActivity : ComponentActivity() {
         replay.isVisible = state.reviewing && state.canReplay
         audioIssue.isVisible = state.reviewing && state.audioFailed
         status.text = state.message
-        status.isVisible = state.message.isNotEmpty()
-        reviewPanel.isVisible = !state.running
-        customPanel.isVisible = !state.running
-        settingsButton.isVisible = !state.running
-        stopButton.isVisible = state.running && !state.stopping
+        status.isVisible = !state.showingText && state.message.isNotEmpty()
+        reviewPanel.isVisible = home
+        customPanel.isVisible = home
+        settingsButton.isVisible = home
+        settingsButton.isEnabled = !state.showingText
+        startButton.isEnabled = !state.showingText
+        startButton.alpha = if (state.showingText) .4f else 1f
+        settingsButton.alpha = startButton.alpha
+        if (state.showingText && state.card.isNotBlank() && sample() != state.card) {
+            customTextInput.setText(state.card)
+        }
+        customTextInput.isEnabled = !state.showingText
+        updateTextButton(state)
+        stopButton.isVisible = !home && !state.stopping
+        holdHint.isVisible = state.reviewing
         sidePanel.isVisible = state.reviewing
         side.setText(if (state.phase == Phase.BACK) R.string.back_side else R.string.front_side)
         blackNow.isVisible = state.reviewing && !state.phoneOnly
         gradeBar.isVisible = state.phase == Phase.BACK
         card.isVisible = state.reviewing
-        card.text = state.card
+        card.text = if (state.reviewing) state.card else ""
         reveal.isVisible = state.phase == Phase.FRONT
         again.isVisible = state.phase == Phase.BACK
         good.isVisible = again.isVisible
@@ -500,6 +534,7 @@ class MainActivity : ComponentActivity() {
             darkenOnReady = false
             setBlack(true)
         }
+        focusReview()
         updateBrightness(state)
     }
 }

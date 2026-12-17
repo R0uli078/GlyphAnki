@@ -1,0 +1,93 @@
+<resources>
+    <style name="SettingsStack">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="SettingsCard" parent="SettingsStack">
+        <item name="android:background">@drawable/home_panel</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:paddingVertical">14dp</item>
+        <item name="android:layout_marginTop">14dp</item>
+    </style>
+    <style name="SettingsRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="SettingsHeading" parent="HelpText">
+        <item name="android:textSize">16sp</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+    <style name="SettingsCaption" parent="HelpText">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/nothing_fg_dim</item>
+        <item name="android:layout_marginTop">8dp</item>
+    </style>
+    <style name="SettingsStatus" parent="HelpText">
+        <item name="android:drawableStart">@drawable/ic_live</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+        <item name="android:layout_marginTop">6dp</item>
+    </style>
+    <style name="SettingsButton" parent="Capsule">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="SettingsSwitch" parent="ClassicSwitch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:switchPadding">14dp</item>
+    </style>
+    <style name="SettingsField" parent="SettingsInput">
+        <item name="android:hint">@string/field_name</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    <style name="SettingsInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:inputType">text</item>
+        <item name="android:imeOptions">actionDone|flagNoPersonalizedLearning</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textColorHint">@color/nothing_fg_dim</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:backgroundTint">@color/card_border</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">6dp</item>
+    </style>
+    <style name="SettingsTab" parent="HomeChoice">
+        <item name="android:paddingHorizontal">4dp</item>
+    </style>
+    <style name="SettingsAdd" parent="Capsule.Small">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="SettingsSlider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:thumbTint">@color/nothing_red</item>
+        <item name="android:progressTint">@color/nothing_red</item>
+        <item name="android:progressBackgroundTint">@color/card_border</item>
+        <item name="android:splitTrack">false</item>
+    </style>
+    <style name="SettingsMarker">
+        <item name="android:layout_width">1dp</item>
+        <item name="android:layout_height">10dp</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:background">@color/nothing_fg_dim</item>
+    </style>
+</resources>
